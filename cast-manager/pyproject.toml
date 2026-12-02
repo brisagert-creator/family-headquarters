@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "family-hq-cast"
+version = "0.1.0"
+description = "Family HQ Cast Manager: the only service that talks to Google Cast devices."
+requires-python = ">=3.12"
+dependencies = [
+  "pychromecast>=14.1,<15",
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "pydantic>=2.7",
+  "pydantic-settings>=2.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "hypothesis>=6.100", "ruff>=0.5", "httpx>=0.27"]
+
+[tool.setuptools.packages.find]
+include = ["family_hq_cast*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-rs"
+markers = [
+  "hardware: needs a physical Cast device; runs only when FHQ_HARDWARE=1",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # the formatter wraps code; long message strings are fine
