@@ -25,6 +25,10 @@ _None triggered yet._
    - Files: `packages/shared/src/household/`, `packages/server/src/db/`.
    - Not yet covered: other zones' DST rules as deterministic examples; Hypothesis tests (no Python code yet).
 
+## Hardware-found defects
+1. **Shared Zeroconf closed by discovery cleanup (2026-12-02).** Problem: first real run against a Nest Hub Max. Discovery succeeded, but the following connect failed with `Zeroconf instance loop must be running`. The 25 simulated tests could not reveal this because the simulated adapter has no Zeroconf. Action: read PyChromecast's source (`CastBrowser.stop_discovery()` calls `zc.close()` on whatever instance it holds, even one passed in); changed discovery to use its own throwaway Zeroconf and keep a separate long-lived one for connections. Outcome: connect now works on the physical device (state `connected`). Files: `cast-manager/family_hq_cast/adapters/pychromecast_adapter.py`. No automated regression test exists for this; only the hardware test `tests/hardware/test_physical.py` (skipped by default) would cover it.
+2. **Launch failures were opaque.** The device's reason code (`NOT_FOUND`) was hidden behind a generic `adapter_error`. Action: added a launch-failure listener and a `launch_rejected` error code that carries the reason. Outcome: the same failing launch now reports `Device rejected the launch (NOT_FOUND)`.
+
 ## MCP-assisted hardware interaction
 _None yet._
 

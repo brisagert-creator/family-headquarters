@@ -25,6 +25,7 @@ _STATUS = {
     "timeout": 504,
     "unreachable": 502,
     "adapter_error": 502,
+    "launch_rejected": 502,
 }
 
 

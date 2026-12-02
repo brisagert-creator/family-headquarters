@@ -49,6 +49,16 @@ class _ReplyController(BaseController):
         return self._reply
 
 
+class _LaunchWatcher:
+    """Remembers the device's last launch-failure reason (e.g. NOT_FOUND, NOT_ALLOWED)."""
+
+    def __init__(self) -> None:
+        self.reason: str | None = None
+
+    def new_launch_error(self, launch_failure: Any) -> None:
+        self.reason = str(getattr(launch_failure, "reason", "unknown"))[:40]
+
+
 def device_id_for(uuid: object) -> str:
     """Opaque, stable id: a hash prefix of the Cast UUID. The UUID itself is never exposed."""
     return hashlib.sha256(str(uuid).encode()).hexdigest()[:12]
@@ -62,6 +72,7 @@ class PyChromecastAdapter:
         self._infos: dict[str, Any] = {}  # device id -> CastInfo (contains host; private)
         self._casts: dict[str, Any] = {}  # device id -> Chromecast
         self._controllers: dict[str, _ReplyController] = {}
+        self._watchers: dict[str, _LaunchWatcher] = {}
 
     def _zc(self) -> zeroconf.Zeroconf:
         if self._zconf is None:
@@ -77,9 +88,10 @@ class PyChromecastAdapter:
     # ---- discovery ------------------------------------------------------
     async def discover(self, timeout: float) -> list[DiscoveredDevice]:
         def work() -> list[DiscoveredDevice]:
-            infos, browser = pychromecast.discovery.discover_chromecasts(
-                timeout=timeout, zeroconf_instance=self._zc()
-            )
+            # Discovery owns a throwaway Zeroconf. CastBrowser.stop_discovery() closes whatever
+            # Zeroconf it uses, even one passed in, so it must never get the shared self._zc()
+            # that live connections depend on (bug found on hardware, 2026-12-02).
+            infos, browser = pychromecast.discovery.discover_chromecasts(timeout=timeout)
             try:
                 out: list[DiscoveredDevice] = []
                 for info in infos:
@@ -114,6 +126,9 @@ class PyChromecastAdapter:
         if cast is None:
             info = self._info(device_id)
             cast = pychromecast.get_chromecast_from_cast_info(info, self._zc())
+            watcher = _LaunchWatcher()
+            cast.register_launch_error_listener(watcher)
+            self._watchers[device_id] = watcher
             self._casts[device_id] = cast
         return cast
 
@@ -147,7 +162,18 @@ class PyChromecastAdapter:
         def work() -> str | None:
             cast = self._cast(device_id)
             cast.wait(timeout=_CONNECT_TIMEOUT)
-            cast.start_app(app_id, timeout=_CONNECT_TIMEOUT)
+            watcher = self._watchers[device_id]
+            watcher.reason = None
+            try:
+                cast.start_app(app_id, timeout=_CONNECT_TIMEOUT)
+            except Exception as e:  # noqa: BLE001
+                if watcher.reason or type(e).__name__ == "RequestFailed":
+                    # NOT_FOUND: unknown app ID. NOT_ALLOWED: device not registered / app unpublished.
+                    reason = watcher.reason or "unknown"
+                    raise CastError(
+                        "launch_rejected", f"Device rejected the launch ({reason})", retryable=False
+                    ) from None
+                raise
             return cast.status.session_id if cast.status else None
 
         return await self._run(work, "launch")
