@@ -24,7 +24,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # This repo uses SHA-256 object IDs (64 hex chars). Checking out by commit hash fails
+      # ("couldn't find remote ref"), so check out the branch by name instead.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
