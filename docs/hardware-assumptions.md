@@ -4,7 +4,7 @@ Status values: `unverified`, `verified (date, device, operator)`, `refuted`. Not
 
 | ID | Assumption | Status | How to verify |
 |---|---|---|---|
-| A1 | A Nest Hub loads a custom Cast receiver when launched by PyChromecast `start_app` with our app ID | NOT verified. 2026-12-02: device connected, but rejected the launch with reason NOT_FOUND for the configured app ID (see Open issues) | Run hardware smoke test on a registered device |
+| A1 | A Nest Hub loads a custom Cast receiver when launched by PyChromecast `start_app` with our app ID | verified 2026-12-02 (physical, Google Nest Hub Max, operator: project owner): PyChromecast launch accepted, state app_running with a session id; custom namespace ping and capabilities round trips acknowledged by the receiver | Run hardware smoke test on a registered device |
 | A2 | Touch events reach the receiver page and work with our 56/72 px targets | unverified | Tap tasks on the device |
 | A3 | Web Audio can play on the receiver without a user gesture | unverified | `test_chime`, then a human listens |
 | A4 | PyChromecast and its dependencies install on this machine's Python (3.14.8 installed; 3.12/3.13 targeted) | partly verified 2026-12-02: PyChromecast 14.1.1, zeroconf 0.154.0, protobuf 7.36.2 install and import on Python 3.14.8 (Windows). discovery and connection also work on 3.14.8 (see A6); supported target stays 3.12/3.13 until more is verified | `pip install` in venv |
@@ -27,3 +27,8 @@ Until A1-A3 are verified, all Cast behavior is exercised only against the simula
 - Launch rejected with `NOT_FOUND`: the Nest Hub Max does not recognize the app ID in the local `.env`. The device was already running another receiver app whose display name is "Family HQ" (a different app ID). Which app that belongs to, and whether the `.env` value matches the new application in the Cast Console, is unconfirmed. Possible causes: wrong or old ID in `.env`, console registration not yet propagated (can take several minutes), device not rebooted after registration.
 - A2 (touch) and A3 (audio) remain unverified: they need the receiver to run.
 - 2026-12-02, after the Hub was rebooted: launch result changed from NOT_FOUND to CANCELLED, so the Hub now recognizes the app ID. The launch is still not accepted. Checked from outside the Hub: the deployed Pages page equals the repo file, its script passes `node --check`, and Google's receiver framework script returns HTTP 200. Not yet known: whether the receiver URL in the Cast Console is exactly the Pages URL, and what the Hub's screen shows during the attempt.
+
+## First successful launch (2026-12-02, Google Nest Hub Max)
+- Sequence: reboot fixed NOT_FOUND; launch then returned CANCELLED while the owner's separate private Cast app could be active; after the owner stopped that app and its server, the launch was accepted. This is consistent with a competing launch causing CANCELLED, but that cause is not proven.
+- Receiver reported: screen 1280x800, touch "reported" (navigator.maxTouchPoints > 0), audio "api-present", taps 0. These are what the page observes about itself. Touch input (A2) is not verified until taps are counted on the device; audio output (A3) is not verified until a person hears it.
+- The Nest Hub Max viewport is 1280x800, not the 1024x600 assumed in quality.md (that is the smaller Nest Hub). Both must be supported.

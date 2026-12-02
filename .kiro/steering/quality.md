@@ -29,7 +29,7 @@
 6. Docs updated; no fictional claims. Spec task checkbox ticked with test file references.
 
 ## Accessibility and responsive
-- Verify layouts at 1024x600 (Nest Hub), 768x1024 (tablet), 390x844 (phone), and 1920x1080.
+- Verify layouts at 1024x600 (Nest Hub), 1280x800 (Nest Hub Max, observed on hardware), 768x1024 (tablet), 390x844 (phone), and 1920x1080.
 - Light and dark themes both meet AA contrast. Reduced motion respected.
 
 ## Steering in practice
