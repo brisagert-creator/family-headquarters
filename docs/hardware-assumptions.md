@@ -17,3 +17,8 @@ Registering a Cast app and device serial changes an external Google service and 
 
 ## Simulated coverage
 Until A1-A3 are verified, all Cast behavior is exercised only against the simulated adapter. Results are labeled `source: simulated`.
+
+## Receiver hosting (added when the receiver URL was needed)
+- A8 (unverified): a static page on GitHub Pages is accepted by the Cast Developer Console as the receiver URL and loads on a registered Nest Hub.
+- Known limitation: an HTTPS receiver page cannot open plain `ws://` or `http://` connections to a LAN server (browsers block mixed content). The bootstrap receiver therefore carries no household data. The full dashboard on the Hub will need the Family HQ server reachable over `https://`/`wss://` (for example through a tunnel or a local certificate). Not yet designed or tested.
+- The bootstrap page is at `packages/web/receiver-bootstrap/`. It only reports screen size, touch/audio API presence, and a tap counter. "touch: reported" means the browser reports touch points, not that touches were observed; the tap button is the actual test.

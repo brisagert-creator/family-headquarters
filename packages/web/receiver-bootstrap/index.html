@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Family HQ Receiver (bootstrap)</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body { margin: 0; height: 100%; background: #14110f; color: #fdf6ec; font-family: system-ui, sans-serif; }
+    main { height: 100%; display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
+    h1 { font-size: 40px; margin: 0 0 8px; }
+    #clock { font-size: 120px; font-weight: 700; line-height: 1; margin: 12px 0; font-variant-numeric: tabular-nums; }
+    #status, #caps { font-size: 26px; margin: 6px 0; }
+    #tap { width: 240px; height: 96px; font-size: 28px; border-radius: 48px; border: 0; background: #ffb454; color: #14110f; margin-top: 16px; }
+    .badge { display: inline-block; padding: 4px 14px; border-radius: 999px; background: #3a2f27; font-size: 22px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div>
+      <h1>Family HQ</h1>
+      <span class="badge">Receiver bootstrap: no household data</span>
+      <div id="clock" aria-live="off">--:--</div>
+      <div id="status">Starting...</div>
+      <div id="caps"></div>
+      <button id="tap" type="button">Tap test: 0</button>
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+  <script>
+    (function () {
+      var NS = 'urn:x-cast:app.familyhq.control';
+      var statusEl = document.getElementById('status');
+      var capsEl = document.getElementById('caps');
+      var tapEl = document.getElementById('tap');
+      var clockEl = document.getElementById('clock');
+      var taps = 0;
+
+      function capabilities() {
+        return {
+          screen: { width: window.innerWidth, height: window.innerHeight },
+          // Observed from the page itself. "unknown" means not observable here.
+          touch: navigator.maxTouchPoints > 0 ? 'reported' : 'not-reported',
+          audio: typeof (window.AudioContext || window.webkitAudioContext) === 'function' ? 'api-present' : 'unavailable',
+          taps: taps
+        };
+      }
+
+      function showCaps() {
+        var c = capabilities();
+        capsEl.textContent = c.screen.width + 'x' + c.screen.height + ' | touch: ' + c.touch + ' | audio: ' + c.audio;
+      }
+
+      function tickClock() {
+        var d = new Date();
+        clockEl.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+      setInterval(tickClock, 1000); tickClock();
+
+      tapEl.addEventListener('click', function () {
+        taps += 1;
+        tapEl.textContent = 'Tap test: ' + taps;
+      });
+      showCaps();
+      window.addEventListener('resize', showCaps);
+
+      if (typeof cast === 'undefined' || !cast.framework) {
+        statusEl.textContent = 'Browser preview (no Cast framework). Not running on a Cast device.';
+        return;
+      }
+
+      var context = cast.framework.CastReceiverContext.getInstance();
+      var options = new cast.framework.CastReceiverOptions();
+      options.disableIdleTimeout = true;
+      options.customNamespaces = {};
+      options.customNamespaces[NS] = cast.framework.system.MessageType.JSON;
+
+      context.addCustomMessageListener(NS, function (event) {
+        var data = event.data || {};
+        var reply = { v: 1, type: 'ack', received: String(data.type || 'unknown').slice(0, 32) };
+        if (data.type === 'capabilities') { reply.type = 'capabilities'; reply.capabilities = capabilities(); }
+        context.sendCustomMessage(NS, event.senderId, reply);
+        statusEl.textContent = 'Message received: ' + reply.received;
+      });
+
+      context.addEventListener(cast.framework.system.EventType.READY, function () {
+        statusEl.textContent = 'Receiver ready. Waiting for a sender.';
+      });
+      context.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED, function () {
+        statusEl.textContent = 'Sender connected.';
+      });
+      context.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED, function () {
+        statusEl.textContent = 'Sender disconnected.';
+      });
+
+      context.start(options);
+    })();
+  </script>
+</body>
+</html>
