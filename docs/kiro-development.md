@@ -1,0 +1,39 @@
+# Kiro Development Record
+
+This file records what actually happened. Entries are added when they occur. Empty sections mean nothing has happened yet.
+
+Entry format: **Problem / Kiro capability / Action / Observed outcome / Files**.
+
+## Steering influencing implementation
+1. **Python version.** Problem: the dev machine has Python 3.14.8, and PyChromecast's dependencies may lack wheels there. Capability: steering (`tech.md`). Action: recorded Python 3.12/3.13 as the target and made 3.14 an unverified assumption (A4) instead of assuming it works. Outcome: decision recorded; verification still pending. Files: `.kiro/steering/tech.md`, `docs/hardware-assumptions.md`.
+2. **SQLite driver.** Problem: native modules can fail to compile on Windows. Capability: steering. Action: chose built-in `node:sqlite` with a documented fallback. Outcome: pending verification (A7).
+
+## Specs clarifying requirements
+1. **DST policy for chimes.** Problem: "chime at 02:30" is ambiguous on spring-forward (time doesn't exist) and fall-back (time occurs twice). Capability: writing EARS requirements for spec 05. Action: R5.8 and R5.9 fix the behavior (skip gaps, fire overlaps once) before any code exists, and property P5.8 was derived from them. Outcome: policy was decided at requirements time; implementation results will be added when tests run. Files: `.kiro/specs/05-chime-scheduling/`.
+2. **Hardware boundary.** Problem: the dashboard could be tempted to query devices directly for speed. Capability: steering plus spec 03/04. Action: all device calls are routed server -> Cast Manager and the DTO omits addresses by default (R4.9, P4.3). Outcome: design-level only so far.
+
+Note for the write-up: these are design-time clarifications. A comparison with an unstructured prompt-driven run has not been done, so no such claim is made.
+
+## Hooks catching issues or automating validation
+_None triggered yet._
+
+## Property-based tests
+1. **Chime scheduler and synthesizer (spec 05).** Capability: fast-check properties P5.0-P5.7 derived from R5.x, plus deterministic DST examples for America/New_York. Observed outcome: 39 tests pass in `npm run check` (run 2026-12-02). **No counterexamples were found**, so no code fixes are attributed to property testing.
+   - One test failure occurred during authoring: P5.7a timed out (5 s) because the test called `expect` once per audio sample. This was a defect in the test, not in the synthesizer. Fix: aggregate finite/peak checks, then assert once, and lower runs to 30.
+   - Files: `packages/shared/src/chime/*.test.ts`.
+2. **Household logic and migrations (specs 01, 06).** Properties P1.1-P1.6 (fast-check), P6.2, P6.3, P6.4 pass; `npm run check` reports 61 passing tests (2026-12-02). **No counterexamples found.** Two non-property defects surfaced during authoring and were fixed: a TypeScript `override` conflict on `Error.cause` in `MigrationError`, and a lint import-type error. Only migration 001 exists, so no data-preserving migration property (P6.1) was written, per R6.9.
+   - Files: `packages/shared/src/household/`, `packages/server/src/db/`.
+   - Not yet covered: other zones' DST rules as deterministic examples; Hypothesis tests (no Python code yet).
+
+## MCP-assisted hardware interaction
+_None yet._
+
+## AI-assisted debugging
+_None yet._
+
+## Developer-directed architectural decisions
+- The brief mandates: Cast Manager as sole hardware boundary, no publication, no license decision, fictional data only.
+
+## Challenges and limitations
+- No Docker on the dev machine; Compose files can't be tested here.
+- Existing `LICENSE` is AGPL-3.0, created by the GitHub initial commit. It is unchanged pending the owner's approval.

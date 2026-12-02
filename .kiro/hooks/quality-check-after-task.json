@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Quality check after spec task",
+      "trigger": "PostTaskExec",
+      "description": "Runs npm run check (typecheck, lint, unit and property tests) after a spec task completes.",
+      "action": {
+        "type": "command",
+        "command": "npm run check",
+        "timeout": 300
+      }
+    }
+  ]
+}
