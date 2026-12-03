@@ -1,5 +1,5 @@
-import { type ChimeConfig, CHIME_SOUNDS, type ChimeSound } from '@family-hq/shared';
-import { useEffect, useState } from 'react';
+import { type ChimeConfig, ChimeConfigSchema, CHIME_SOUNDS, type ChimeSound } from '@family-hq/shared';
+import { useEffect, useRef, useState } from 'react';
 import { playChime } from '../audio';
 
 interface SchedulerStatus {
@@ -48,37 +48,69 @@ export function ChimesScreen({ onBack }: { onBack: () => void }) {
   const [status, setStatus] = useState<SchedulerStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
-  const [customText, setCustomText] = useState('');
+  /** Why the current edits are not saved yet (e.g. custom mode without any time). */
+  const [hint, setHint] = useState<string | null>(null);
+  const [newTime, setNewTime] = useState('');
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const refresh = () => api<SchedulerStatus>('GET', '/api/scheduler').then(setStatus).catch(() => undefined);
 
   useEffect(() => {
     api<ChimeConfig>('GET', '/api/chimes/config')
-      .then((c) => {
-        setConfig(c);
-        setCustomText(c.customTimes.join(', '));
-      })
+      .then(setConfig)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load chime settings.'));
     void refresh();
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
   }, []);
 
   const save = async (next: ChimeConfig) => {
     setError(null);
-    setSaved(null);
     try {
-      const c = await api<ChimeConfig>('PUT', '/api/chimes/config', next);
-      setConfig(c);
+      await api<ChimeConfig>('PUT', '/api/chimes/config', next);
       setSaved('Saved.');
       void refresh();
     } catch (e) {
+      setSaved(null);
       setError(e instanceof Error ? e.message : 'Could not save.');
     }
   };
 
+  /**
+   * `config` is the on-screen draft. Edits apply immediately on screen, are checked with the
+   * same schema the server uses, and are saved (debounced) only when valid. Saving each partial
+   * edit made "At set times" impossible to choose: the server correctly rejected custom mode
+   * with no times, so the times field never appeared (found by the owner, 2026-12-02).
+   */
   const update = (patch: Partial<ChimeConfig>) => {
     if (!config) return;
-    void save({ ...config, ...patch });
+    const next = { ...config, ...patch };
+    setConfig(next);
+    setSaved(null);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    const parsed = ChimeConfigSchema.safeParse(next);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      setHint(
+        issue?.path[0] === 'customTimes'
+          ? 'Add at least one time below. Settings save as soon as there is one.'
+          : issue?.path[0] === 'quietHours'
+            ? 'Enter complete quiet-hour times (hours and minutes).'
+            : (issue?.message ?? 'Check the settings.'),
+      );
+      return;
+    }
+    setHint(null);
+    saveTimer.current = setTimeout(() => void save(parsed.data), 350);
+  };
+
+  const addTime = () => {
+    if (!config || !/^([01]\d|2[0-3]):[0-5]\d$/.test(newTime)) return;
+    const times = [...new Set([...config.customTimes, newTime])].sort();
+    update({ customTimes: times.slice(0, 48) });
+    setNewTime('');
   };
 
   const preview = async () => {
@@ -110,7 +142,12 @@ export function ChimesScreen({ onBack }: { onBack: () => void }) {
           {error}
         </div>
       )}
-      {saved && !error && (
+      {hint && !error && (
+        <div className="callout callout-info" role="status">
+          {hint}
+        </div>
+      )}
+      {saved && !error && !hint && (
         <div className="callout callout-ok" role="status">
           {saved}
         </div>
@@ -146,18 +183,37 @@ export function ChimesScreen({ onBack }: { onBack: () => void }) {
             </fieldset>
 
             {config.mode === 'custom' && (
-              <label className="field">
-                Times (24-hour, comma separated)
-                <input
-                  type="text"
-                  value={customText}
-                  placeholder="07:00, 12:30, 18:00"
-                  onChange={(e) => setCustomText(e.target.value)}
-                  onBlur={() =>
-                    update({ customTimes: customText.split(',').map((s) => s.trim()).filter(Boolean) })
-                  }
-                />
-              </label>
+              <div className="field">
+                Chime at
+                {config.customTimes.length > 0 && (
+                  <ul className="time-chips">
+                    {config.customTimes.map((t) => (
+                      <li key={t}>
+                        <span>{fmt(t)}</span>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${fmt(t)}`}
+                          onClick={() => update({ customTimes: config.customTimes.filter((x) => x !== t) })}
+                        >
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="add-time">
+                  <input
+                    type="time"
+                    aria-label="New chime time"
+                    value={newTime}
+                    onChange={(e) => setNewTime(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && addTime()}
+                  />
+                  <button type="button" className="btn" disabled={!/^\d\d:\d\d$/.test(newTime)} onClick={addTime}>
+                    Add time
+                  </button>
+                </div>
+              </div>
             )}
 
             <div className="field-row">
