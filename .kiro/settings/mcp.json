@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "family-hq-hardware": {
+      "command": "node",
+      "args": ["node_modules/tsx/dist/cli.mjs", "mcp-server/src/index.ts"],
+      "env": {},
+      "disabled": false,
+      "autoApprove": [
+        "discover_cast_devices",
+        "get_cast_device_status",
+        "get_receiver_health",
+        "get_scheduler_status",
+        "get_application_health"
+      ]
+    }
+  }
+}
