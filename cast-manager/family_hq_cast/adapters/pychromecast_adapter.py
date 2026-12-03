@@ -175,7 +175,10 @@ class PyChromecastAdapter:
             st = cast.status
             if st is None:
                 return AdapterStatus(reachable=False)
-            return AdapterStatus(reachable=True, app_id=st.app_id, session_id=st.session_id)
+            # PyChromecast's is_idle: no app, or the idle/backdrop app.
+            return AdapterStatus(
+                reachable=True, app_id=st.app_id, session_id=st.session_id, idle=bool(cast.is_idle)
+            )
 
         try:
             return await asyncio.to_thread(work)

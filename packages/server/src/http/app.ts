@@ -10,6 +10,11 @@ import {
 import express from 'express';
 import { type WebSocket, WebSocketServer } from 'ws';
 import type { HouseholdService } from '../household/service';
+import type { AuthService } from '../auth/authService';
+import type { HouseholdAdmin } from '../household/admin';
+import type { TemplateLibrary } from '../household/templates';
+import { adminRouter, templatesRouter } from './admin';
+import { authRouter, parentGuard } from './auth';
 import { type ChimeRouterOptions, schedulerRouter } from './chimes';
 import { type DeviceRouterOptions, deviceRouter } from './devices';
 import { originAllowed } from './origin';
@@ -28,6 +33,12 @@ export interface AppOptions {
   devices?: DeviceRouterOptions;
   /** Chime scheduler status and settings (spec 05). */
   chimes?: ChimeRouterOptions;
+  /** Parent PIN and sessions (spec 07). Mounts /api/auth. */
+  auth?: AuthService;
+  /** Household management (requires auth). Mounts /api/admin. */
+  admin?: HouseholdAdmin;
+  /** Routine template library. Mounts /api/templates. */
+  templates?: TemplateLibrary;
 }
 
 export interface AppServer {
@@ -48,8 +59,12 @@ export function createAppServer(opts: AppOptions): AppServer {
   app.get('/api/snapshot', (_req, res) => {
     res.json(service.snapshot());
   });
-  if (opts.devices) app.use('/api/devices', deviceRouter(opts.devices));
-  if (opts.chimes) app.use('/api', schedulerRouter(opts.chimes));
+  const parent = opts.auth ? parentGuard(opts.auth, opts.allowedOrigins ?? []) : undefined;
+  if (opts.auth) app.use('/api/auth', authRouter(opts.auth, opts.allowedOrigins ?? []));
+  if (opts.templates) app.use('/api/templates', templatesRouter(opts.templates));
+  if (opts.admin && parent) app.use('/api/admin', adminRouter(opts.admin, parent));
+  if (opts.devices) app.use('/api/devices', deviceRouter({ ...opts.devices, ...(parent ? { guard: parent } : {}) }));
+  if (opts.chimes) app.use('/api', schedulerRouter({ ...opts.chimes, ...(parent ? { guard: parent } : {}) }));
 
   if (opts.webDist && existsSync(resolve(opts.webDist, 'index.html'))) {
     const dist = resolve(opts.webDist);

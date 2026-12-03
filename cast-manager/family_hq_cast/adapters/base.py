@@ -26,6 +26,8 @@ class AdapterStatus:
     reachable: bool
     app_id: str | None = None
     session_id: str | None = None
+    # True when the device reports no app or its idle/backdrop screen. None = adapter can't tell.
+    idle: bool | None = None
 
 
 class CastAdapter(Protocol):

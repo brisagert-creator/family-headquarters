@@ -1,18 +1,20 @@
-import { DEVICE_ACTIONS, type DeviceAction, DeviceIdSchema } from '@family-hq/shared';
-import { type Request, type Response, Router } from 'express';
-import { ZodError } from 'zod';
+import { DEVICE_ACTIONS, type Device, type DeviceAction, DeviceIdSchema } from '@family-hq/shared';
+import express, { type Request, type RequestHandler, type Response, Router } from 'express';
+import { z, ZodError } from 'zod';
 import { CastManagerError } from '../cast/castManagerClient';
 import type { CastManagerClient } from '../cast/castManagerClient';
+import type { KeepAlive } from '../cast/keepAlive';
 import { localControlGuard } from './guard';
 
 export interface DeviceRouterOptions {
   client: CastManagerClient;
-  /**
-   * Device control changes hardware state, and parent authentication (spec 07) is not built yet.
-   * Until it is, the routes only work while the server is bound to loopback.
-   */
+  /** Access control for every route. Defaults to localControlGuard(enabled, allowedOrigins). */
+  guard?: RequestHandler;
+  /** Used only by the default guard: loopback-only control when no parent PIN exists. */
   enabled: boolean;
   allowedOrigins: readonly string[];
+  /** "Keep Family HQ on this display" settings. */
+  keepAlive?: KeepAlive;
 }
 
 function sendError(res: Response, status: number, code: string, message: string): void {
@@ -22,7 +24,7 @@ function sendError(res: Response, status: number, code: string, message: string)
 /** Proxies the Cast Manager for the device screen (spec 04). Never talks to devices itself. */
 export function deviceRouter(opts: DeviceRouterOptions): Router {
   const r = Router();
-  r.use(localControlGuard(opts.enabled, opts.allowedOrigins));
+  r.use(opts.guard ?? localControlGuard(opts.enabled, opts.allowedOrigins));
 
   const handle =
     (fn: (req: Request) => Promise<unknown>) =>
@@ -42,9 +44,27 @@ export function deviceRouter(opts: DeviceRouterOptions): Router {
     return parsed.data;
   };
 
-  r.get('/', handle(() => opts.client.listDevices()));
-  r.post('/discover', handle(() => opts.client.discover()));
-  r.get('/:id/status', handle((req) => opts.client.status(deviceId(req))));
+  const withKeepOn = (d: Device): Device => ({ ...d, keep_on: opts.keepAlive?.list().includes(d.id) ?? false });
+
+  r.get('/', handle(async () => (await opts.client.listDevices()).map(withKeepOn)));
+  r.post('/discover', handle(async () => (await opts.client.discover()).map(withKeepOn)));
+  r.get('/:id/status', handle(async (req) => withKeepOn(await opts.client.status(deviceId(req)))));
+
+  r.put(
+    '/:id/keep-on',
+    express.json({ limit: '1kb' }),
+    handle(async (req) => {
+      if (!opts.keepAlive) throw new CastManagerError('not_available', 'Keep-alive is not enabled on this server', 404);
+      const body = z.object({ on: z.boolean() }).strict().safeParse(req.body);
+      if (!body.success) throw new CastManagerError('invalid_input', 'Expected {"on": true|false}', 422);
+      const id = deviceId(req);
+      opts.keepAlive.set(id, body.data.on);
+      // Act right away, so turning it on for an idle display relaunches without waiting a minute.
+      if (body.data.on) void opts.keepAlive.check();
+      return { device_id: id, keep_on: body.data.on };
+    }),
+  );
+
   r.post(
     '/:id/:action',
     handle(async (req) => {

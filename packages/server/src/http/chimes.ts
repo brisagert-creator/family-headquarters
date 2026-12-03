@@ -1,10 +1,12 @@
-import express, { Router } from 'express';
+import express, { type RequestHandler, Router } from 'express';
 import type { ChimeRunner } from '../chime/runner';
 import { localControlGuard } from './guard';
 
 export interface ChimeRouterOptions {
   runner: ChimeRunner;
-  /** See localControlGuard. */
+  /** Access control for settings and preview. Defaults to localControlGuard. */
+  guard?: RequestHandler;
+  /** See localControlGuard (used only when no guard is given). */
   controlEnabled: boolean;
   allowedOrigins: readonly string[];
 }
@@ -17,7 +19,7 @@ export function schedulerRouter(opts: ChimeRouterOptions): Router {
   });
 
   const guarded = Router();
-  guarded.use(localControlGuard(opts.controlEnabled, opts.allowedOrigins));
+  guarded.use(opts.guard ?? localControlGuard(opts.controlEnabled, opts.allowedOrigins));
   guarded.get('/config', (_req, res) => {
     res.json(opts.runner.getConfig());
   });

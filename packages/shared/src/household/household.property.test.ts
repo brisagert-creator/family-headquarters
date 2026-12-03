@@ -160,6 +160,7 @@ describe('household properties', () => {
   it('P1.4 editing a routine made from a template never changes the template (R1.8)', () => {
     const templateArb: fc.Arbitrary<TemplateRoutine> = fc.record({
       key: fc.constant('morning-basics'),
+      audience: fc.constant(['adult' as const]),
       name: fc.constant('Morning'),
       category: fc.constant('morning'),
       recurrence: recurrenceArb,

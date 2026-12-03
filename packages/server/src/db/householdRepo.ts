@@ -125,6 +125,30 @@ export class HouseholdRepo {
       .run(a.id, a.body, createdAt);
   }
 
+  /** Removes every member (cascading to routines, tasks, completions) and every announcement. */
+  clearHousehold(): void {
+    this.db.exec('DELETE FROM members; DELETE FROM announcements;');
+  }
+
+  updateMember(m: Member): boolean {
+    const r = this.db
+      .prepare('UPDATE members SET display_name = ?, display_name_key = ?, avatar = ?, color = ?, role = ? WHERE id = ?')
+      .run(m.displayName, m.displayName.toLowerCase(), m.avatar, m.color, m.role, m.id);
+    return Number(r.changes) > 0;
+  }
+
+  deleteMember(id: string): boolean {
+    return Number(this.db.prepare('DELETE FROM members WHERE id = ?').run(id).changes) > 0;
+  }
+
+  deleteRoutine(id: string): boolean {
+    return Number(this.db.prepare('DELETE FROM routines WHERE id = ?').run(id).changes) > 0;
+  }
+
+  deleteAnnouncement(id: string): boolean {
+    return Number(this.db.prepare('DELETE FROM announcements WHERE id = ?').run(id).changes) > 0;
+  }
+
   getSetting(key: string): unknown {
     const row = this.db.prepare('SELECT value_json FROM settings WHERE key = ?').get(key);
     return row ? JSON.parse(String(row['value_json'])) : undefined;

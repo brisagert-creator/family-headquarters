@@ -8,7 +8,11 @@ import { loadConfig } from './config';
 import { HouseholdRepo } from './db/householdRepo';
 import { migrate, openDatabase } from './db/migrate';
 import { migrations } from './db/migrations';
+import { AuthService } from './auth/authService';
+import { KeepAlive } from './cast/keepAlive';
+import { HouseholdAdmin } from './household/admin';
 import { HouseholdService } from './household/service';
+import { loadTemplates } from './household/templates';
 import { createAppServer } from './http/app';
 
 const config = loadConfig();
@@ -48,25 +52,36 @@ const chimes = new ChimeRunner(repo, {
 });
 
 const allowedOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
-// No parent auth yet (spec 07): hardware and settings control only while bound to loopback.
-const controlEnabled = !config.FHQ_ALLOW_LAN;
+const castClient = new CastManagerClient(config.FHQ_CAST_MANAGER_URL);
+const templates = loadTemplates(resolve(config.FHQ_TEMPLATES_DIR));
+for (const w of templates.warnings) console.warn(`Templates: ${w}`);
+const auth = new AuthService(repo);
+const keepAlive = new KeepAlive(repo, castClient, (m) => console.log(m));
+
+// Parent PIN (spec 07) guards display control, chime settings, and household admin.
 const app = createAppServer({
   service,
   webDist: config.FHQ_WEB_DIST,
   allowedOrigins,
   bridgeStatus: () => bridge?.state ?? 'disabled',
-  devices: { client: new CastManagerClient(config.FHQ_CAST_MANAGER_URL), enabled: controlEnabled, allowedOrigins },
-  chimes: { runner: chimes, controlEnabled, allowedOrigins },
+  auth,
+  templates,
+  admin: new HouseholdAdmin(repo, service, templates),
+  devices: { client: castClient, enabled: true, allowedOrigins, keepAlive },
+  chimes: { runner: chimes, controlEnabled: true, allowedOrigins },
 });
 broadcast = app.broadcast;
 
 app.server.listen(config.FHQ_PORT, config.FHQ_HOST, () => {
   console.log(`Family HQ server on http://${config.FHQ_HOST}:${config.FHQ_PORT}`);
+  if (!auth.pinSet()) console.log(`No parent PIN yet: open http://127.0.0.1:${config.FHQ_PORT}/#/settings on this computer to create one.`);
   bridge?.start();
   chimes.start();
+  keepAlive.start();
 });
 
 const shutdown = () => {
+  keepAlive.stop();
   chimes.stop();
   bridge?.stop();
   app.server.close(() => db.close());

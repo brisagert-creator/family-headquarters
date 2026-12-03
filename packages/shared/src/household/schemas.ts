@@ -60,8 +60,32 @@ export const CompletionSchema = z.object({
 });
 export type Completion = z.infer<typeof CompletionSchema>;
 
+/** Who a template suits; drives onboarding suggestions. */
+export const AUDIENCES = ['young-child', 'school-age', 'teen', 'adult'] as const;
+export type Audience = (typeof AUDIENCES)[number];
+
+export const TEMPLATE_CATEGORIES = [
+  'morning',
+  'evening',
+  'bedtime',
+  'hygiene',
+  'school-prep',
+  'homework',
+  'cleaning',
+  'kitchen',
+  'laundry',
+  'pet-care',
+  'weekly',
+  'family-activities',
+  'maintenance',
+  'exercise',
+  'reading',
+  'meal-prep',
+] as const;
+
 export const TemplateRoutineSchema = z.object({
   key: z.string().regex(/^[a-z0-9-]+$/).max(60),
+  audience: z.array(z.enum(AUDIENCES)).min(1).max(4).default(['adult']),
   name: z.string().trim().min(1).max(60),
   category: z.string().min(1).max(40),
   recurrence: RecurrenceSchema,

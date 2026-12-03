@@ -119,6 +119,7 @@ class CastService:
         dev.family_hq_running = False
         dev.session_id = None
         dev.active_app_id = None
+        dev.active_app = "unknown"
         self._transition(dev, S.UNREACHABLE)
 
     def _fail(self, dev: Device, err: CastError, fallback: DeviceState) -> None:
@@ -206,6 +207,14 @@ class CastService:
         dev.last_error = None
         dev.active_app_id = st.app_id
         running = self._app_id is not None and st.app_id == self._app_id
+        if running:
+            dev.active_app = "family_hq"
+        elif st.app_id is None or st.idle is True:
+            dev.active_app = "none"
+        elif st.idle is None:
+            dev.active_app = "unknown"
+        else:
+            dev.active_app = "other"
         if running:
             self._settle(dev, S.APP_RUNNING)
             dev.family_hq_running = True

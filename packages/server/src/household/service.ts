@@ -45,7 +45,7 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
       generatedAt: new Date(this.now()).toISOString(),
       localDate,
       timeZone: this.opts.timeZone,
-      householdName: this.opts.householdName,
+      householdName: this.householdName(),
       demo: this.isDemo(),
       members: this.repo.listMembers(),
       routines: this.repo.listRoutines(),
@@ -88,5 +88,16 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
   /** True while the household still contains the seeded fictional demo data. */
   isDemo(): boolean {
     return this.repo.getSetting('demo_seeded') === true;
+  }
+
+  /** Name chosen in setup, else the configured default. */
+  householdName(): string {
+    const n = this.repo.getSetting('household_name');
+    return typeof n === 'string' && n.trim() ? n : this.opts.householdName;
+  }
+
+  /** Called by the admin layer after it changes household data. */
+  changed(): void {
+    this.emit('change');
   }
 }

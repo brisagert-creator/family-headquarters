@@ -27,6 +27,10 @@ export const DeviceSchema = z.object({
   last_heartbeat: z.string().max(40).nullable(),
   last_error: z.string().max(200).nullable(),
   capabilities: z.record(z.string().max(24), z.string().max(40)),
+  /** What the display shows (no app ids): our receiver, nothing, or someone else's app. */
+  active_app: z.enum(['family_hq', 'none', 'other', 'unknown']).default('unknown'),
+  /** Server-side setting: relaunch Family HQ when this display goes idle. Added by the server. */
+  keep_on: z.boolean().default(false),
 });
 export type Device = z.infer<typeof DeviceSchema>;
 

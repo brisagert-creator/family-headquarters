@@ -85,7 +85,9 @@ class SimulatedAdapter:
         st = self._check(device_id, "get_status")
         if not st.reachable:
             return AdapterStatus(reachable=False)
-        return AdapterStatus(reachable=True, app_id=st.app_id, session_id=st.session_id)
+        return AdapterStatus(
+            reachable=True, app_id=st.app_id, session_id=st.session_id, idle=st.app_id is None
+        )
 
     async def launch(self, device_id: str, app_id: str) -> str | None:
         st = self._check(device_id, "launch")

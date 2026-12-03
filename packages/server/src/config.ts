@@ -21,6 +21,7 @@ export const ConfigSchema = z
     FHQ_CAST_MANAGER_URL: z.url().default('http://127.0.0.1:18765'),
     FHQ_CAST_BRIDGE: bool.default(true),
     FHQ_WEB_DIST: z.string().default('./packages/web/dist'),
+    FHQ_TEMPLATES_DIR: z.string().default('./templates'),
   })
   .superRefine((c, ctx) => {
     if (!LOOPBACK.has(c.FHQ_HOST) && !c.FHQ_ALLOW_LAN) {

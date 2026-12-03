@@ -1,0 +1,94 @@
+{
+  "id": "starter",
+  "name": "Starter routines",
+  "version": 1,
+  "routines": [
+    { "key": "morning-little", "name": "Morning", "category": "morning", "audience": ["young-child"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Use the toilet", "icon": "toilet" }, { "title": "Brush teeth", "icon": "tooth" }, { "title": "Get dressed", "icon": "shirt" }, { "title": "Eat breakfast", "icon": "bowl" }] },
+    { "key": "morning-school", "name": "Morning", "category": "morning", "audience": ["school-age", "teen"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Make bed", "icon": "bed" }, { "title": "Get dressed", "icon": "shirt" }, { "title": "Brush teeth", "icon": "tooth" }, { "title": "Eat breakfast", "icon": "bowl" }] },
+    { "key": "morning-adult", "name": "Morning reset", "category": "morning", "audience": ["adult"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Open the blinds", "icon": "sun" }, { "title": "Unload the dishwasher", "icon": "dish" }, { "title": "Check today's calendar", "icon": "calendar" }] },
+
+    { "key": "evening-little", "name": "Evening", "category": "evening", "audience": ["young-child"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Tidy toys", "icon": "toy" }, { "title": "Bath time", "icon": "bath" }, { "title": "Pajamas on", "icon": "moon" }] },
+    { "key": "evening-school", "name": "Evening", "category": "evening", "audience": ["school-age", "teen"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Clear your plate", "icon": "dish" }, { "title": "Tidy your room", "icon": "broom" }, { "title": "Lay out tomorrow's clothes", "icon": "shirt" }] },
+    { "key": "evening-adult", "name": "Evening shutdown", "category": "evening", "audience": ["adult"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Wipe kitchen counters", "icon": "sponge" }, { "title": "Start the dishwasher", "icon": "dish" }, { "title": "Lock the doors", "icon": "lock" }] },
+
+    { "key": "bedtime-little", "name": "Bedtime", "category": "bedtime", "audience": ["young-child"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Brush teeth", "icon": "tooth" }, { "title": "Choose a story", "icon": "book" }, { "title": "Lights out", "icon": "moon" }] },
+    { "key": "bedtime-school", "name": "Bedtime", "category": "bedtime", "audience": ["school-age", "teen"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Brush teeth", "icon": "tooth" }, { "title": "Charge devices outside the bedroom", "icon": "plug" }, { "title": "Read for 15 minutes", "icon": "book" }] },
+
+    { "key": "hygiene-daily", "name": "Clean and fresh", "category": "hygiene", "audience": ["young-child", "school-age"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Wash hands before meals", "icon": "soap" }, { "title": "Wash face", "icon": "soap" }, { "title": "Brush hair", "icon": "comb" }] },
+    { "key": "hygiene-teen", "name": "Self-care", "category": "hygiene", "audience": ["teen", "adult"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Shower", "icon": "bath" }, { "title": "Skincare", "icon": "soap" }, { "title": "Floss", "icon": "tooth" }] },
+
+    { "key": "school-prep", "name": "School prep", "category": "school-prep", "audience": ["school-age", "teen"], "recurrence": { "kind": "weekdays" },
+      "tasks": [{ "title": "Pack school bag", "icon": "backpack" }, { "title": "Pack lunch", "icon": "lunch" }, { "title": "Water bottle", "icon": "bottle" }, { "title": "Shoes and coat", "icon": "shoe" }] },
+    { "key": "school-prep-little", "name": "Ready for school", "category": "school-prep", "audience": ["young-child"], "recurrence": { "kind": "weekdays" },
+      "tasks": [{ "title": "Shoes on", "icon": "shoe" }, { "title": "Coat on", "icon": "coat" }, { "title": "Backpack", "icon": "backpack" }] },
+
+    { "key": "homework", "name": "Homework", "category": "homework", "audience": ["school-age", "teen"], "recurrence": { "kind": "weekdays" },
+      "tasks": [{ "title": "Check the homework planner", "icon": "calendar" }, { "title": "Finish homework", "icon": "pencil" }, { "title": "Pack finished work", "icon": "backpack" }] },
+    { "key": "study-session", "name": "Study session", "category": "homework", "audience": ["teen"], "recurrence": { "kind": "weekly", "days": [0, 2, 4] },
+      "tasks": [{ "title": "25 minutes focused study", "icon": "timer" }, { "title": "Review flashcards", "icon": "cards" }] },
+
+    { "key": "cleaning-kids", "name": "Helping at home", "category": "cleaning", "audience": ["young-child", "school-age"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Put toys away", "icon": "toy" }, { "title": "Dirty clothes in the basket", "icon": "laundry" }] },
+    { "key": "cleaning-weekly-adult", "name": "Weekly clean", "category": "cleaning", "audience": ["adult", "teen"], "recurrence": { "kind": "weekly", "days": [6] },
+      "tasks": [{ "title": "Vacuum floors", "icon": "broom" }, { "title": "Clean bathroom", "icon": "bath" }, { "title": "Change bed sheets", "icon": "bed" }, { "title": "Take out recycling", "icon": "recycle" }] },
+
+    { "key": "kitchen-helper", "name": "Kitchen helper", "category": "kitchen", "audience": ["young-child", "school-age"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Set the table", "icon": "dish" }, { "title": "Clear the table", "icon": "dish" }] },
+    { "key": "kitchen-adult", "name": "Kitchen", "category": "kitchen", "audience": ["teen", "adult"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Load the dishwasher", "icon": "dish" }, { "title": "Wipe the table", "icon": "sponge" }, { "title": "Take out the trash", "icon": "trash" }] },
+
+    { "key": "laundry-kids", "name": "Laundry helper", "category": "laundry", "audience": ["school-age"], "recurrence": { "kind": "weekly", "days": [0] },
+      "tasks": [{ "title": "Match socks", "icon": "sock" }, { "title": "Put away folded clothes", "icon": "laundry" }] },
+    { "key": "laundry-adult", "name": "Laundry day", "category": "laundry", "audience": ["teen", "adult"], "recurrence": { "kind": "weekly", "days": [3, 6] },
+      "tasks": [{ "title": "Wash a load", "icon": "laundry" }, { "title": "Dry or hang", "icon": "sun" }, { "title": "Fold and put away", "icon": "shirt" }] },
+
+    { "key": "pet-dog", "name": "Dog care", "category": "pet-care", "audience": ["school-age", "teen", "adult"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Morning walk", "icon": "paw" }, { "title": "Feed the dog", "icon": "bowl" }, { "title": "Fresh water", "icon": "bottle" }] },
+    { "key": "pet-cat", "name": "Cat care", "category": "pet-care", "audience": ["school-age", "teen", "adult"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Feed the cat", "icon": "paw" }, { "title": "Fresh water", "icon": "bottle" }, { "title": "Scoop the litter box", "icon": "broom" }] },
+    { "key": "pet-small", "name": "Small pet care", "category": "pet-care", "audience": ["young-child", "school-age"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Feed the pet", "icon": "paw" }, { "title": "Say good morning to the pet", "icon": "heart" }] },
+
+    { "key": "weekly-reset", "name": "Sunday reset", "category": "weekly", "audience": ["adult"], "recurrence": { "kind": "weekly", "days": [0] },
+      "tasks": [{ "title": "Plan the week's meals", "icon": "calendar" }, { "title": "Check school notes and forms", "icon": "pencil" }, { "title": "Pay bills", "icon": "money" }] },
+    { "key": "weekly-room", "name": "Room reset", "category": "weekly", "audience": ["school-age", "teen"], "recurrence": { "kind": "weekly", "days": [6] },
+      "tasks": [{ "title": "Clear the desk", "icon": "pencil" }, { "title": "Return borrowed things", "icon": "box" }, { "title": "Empty the bin", "icon": "trash" }] },
+
+    { "key": "family-night", "name": "Family night", "category": "family-activities", "audience": ["young-child", "school-age", "teen", "adult"], "recurrence": { "kind": "weekly", "days": [5] },
+      "tasks": [{ "title": "Choose a game or movie", "icon": "game" }, { "title": "Phones away", "icon": "plug" }] },
+    { "key": "family-outing", "name": "Weekend outing", "category": "family-activities", "audience": ["young-child", "school-age", "teen", "adult"], "recurrence": { "kind": "weekly", "days": [6] },
+      "tasks": [{ "title": "Go outside together", "icon": "tree" }] },
+
+    { "key": "maintenance-monthly", "name": "Home check", "category": "maintenance", "audience": ["adult"], "recurrence": { "kind": "weekly", "days": [6] },
+      "tasks": [{ "title": "Water the plants", "icon": "plant" }, { "title": "Check smoke alarms (monthly)", "icon": "alarm" }, { "title": "Check the pantry for low items", "icon": "box" }] },
+    { "key": "maintenance-plants", "name": "Plant care", "category": "maintenance", "audience": ["school-age", "teen"], "recurrence": { "kind": "weekly", "days": [1, 4] },
+      "tasks": [{ "title": "Water the plants", "icon": "plant" }] },
+
+    { "key": "exercise-kids", "name": "Move your body", "category": "exercise", "audience": ["young-child", "school-age"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Play outside or dance", "icon": "run" }] },
+    { "key": "exercise-adult", "name": "Wellness", "category": "exercise", "audience": ["teen", "adult"], "recurrence": { "kind": "weekdays" },
+      "tasks": [{ "title": "30-minute walk or workout", "icon": "run" }, { "title": "Drink water", "icon": "bottle" }, { "title": "Stretch", "icon": "heart" }] },
+
+    { "key": "reading-little", "name": "Story time", "category": "reading", "audience": ["young-child"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Read a picture book", "icon": "book" }] },
+    { "key": "reading-school", "name": "Reading", "category": "reading", "audience": ["school-age", "teen"], "recurrence": { "kind": "daily" },
+      "tasks": [{ "title": "Read for 20 minutes", "icon": "book" }, { "title": "Log what you read", "icon": "pencil" }] },
+    { "key": "reading-adult", "name": "Reading", "category": "reading", "audience": ["adult"], "recurrence": { "kind": "weekly", "days": [0, 3] },
+      "tasks": [{ "title": "Read a chapter", "icon": "book" }] },
+
+    { "key": "meal-prep-helper", "name": "Cooking helper", "category": "meal-prep", "audience": ["school-age", "teen"], "recurrence": { "kind": "weekly", "days": [0, 3] },
+      "tasks": [{ "title": "Wash vegetables", "icon": "carrot" }, { "title": "Help cook dinner", "icon": "pan" }] },
+    { "key": "meal-prep-adult", "name": "Meal prep", "category": "meal-prep", "audience": ["adult"], "recurrence": { "kind": "weekly", "days": [0] },
+      "tasks": [{ "title": "Make a grocery list", "icon": "pencil" }, { "title": "Prep lunches for the week", "icon": "lunch" }, { "title": "Defrost tomorrow's dinner", "icon": "snow" }] }
+  ]
+}

@@ -78,6 +78,9 @@ class Device(BaseModel):
     last_error: str | None = None
     # Values are "unknown" until the receiver reports them. Never guessed.
     capabilities: dict[str, str] = Field(default_factory=dict)
+    # What the display shows, without exposing app ids: our receiver, nothing (idle/home screen),
+    # or another app. Keep-alive relaunches only on "none", so it never displaces someone's app.
+    active_app: Literal["family_hq", "none", "other", "unknown"] = "unknown"
 
 
 class LaunchResult(BaseModel):

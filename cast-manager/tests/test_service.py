@@ -169,10 +169,14 @@ def test_external_app_change_is_detected_on_refresh():
     async def go():
         svc, adapter, _ = await discovered()
         await svc.launch("sim-kitchen")
+        assert (await svc.status("sim-kitchen")).active_app == "family_hq"
         adapter._state["sim-kitchen"].app_id = "OTHERAPP"
         d = await svc.status("sim-kitchen")
         assert d.state is DeviceState.CONNECTED and not d.family_hq_running
         assert d.active_app_id == "OTHERAPP"
+        assert d.active_app == "other"
+        adapter._state["sim-kitchen"].app_id = None
+        assert (await svc.status("sim-kitchen")).active_app == "none"
 
     run(go())
 
