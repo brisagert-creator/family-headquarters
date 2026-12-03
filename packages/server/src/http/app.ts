@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { createServer, type Server } from 'node:http';
 import { resolve } from 'node:path';
 import {
   MAX_MESSAGE_BYTES,
@@ -10,6 +10,10 @@ import {
 import express from 'express';
 import { type WebSocket, WebSocketServer } from 'ws';
 import type { HouseholdService } from '../household/service';
+import { type DeviceRouterOptions, deviceRouter } from './devices';
+import { originAllowed } from './origin';
+
+export { originAllowed };
 
 export interface AppOptions {
   service: HouseholdService;
@@ -19,18 +23,8 @@ export interface AppOptions {
   allowedOrigins?: readonly string[];
   /** Reports the Cast bridge state for /api/health. */
   bridgeStatus?: () => string;
-}
-
-/** Same-origin, or listed. Browsers always send Origin on WebSocket upgrades. */
-export function originAllowed(req: IncomingMessage, allowed: readonly string[]): boolean {
-  const origin = req.headers.origin;
-  if (origin === undefined) return true; // non-browser clients (tests, CLI)
-  if (allowed.includes(origin)) return true;
-  try {
-    return new URL(origin).host === req.headers.host;
-  } catch {
-    return false;
-  }
+  /** Device screen API (spec 04). Omitted when the Cast Manager is not configured. */
+  devices?: DeviceRouterOptions;
 }
 
 export function createAppServer(opts: AppOptions): { server: Server; wss: WebSocketServer } {
@@ -44,6 +38,7 @@ export function createAppServer(opts: AppOptions): { server: Server; wss: WebSoc
   app.get('/api/snapshot', (_req, res) => {
     res.json(service.snapshot());
   });
+  if (opts.devices) app.use('/api/devices', deviceRouter(opts.devices));
 
   if (opts.webDist && existsSync(resolve(opts.webDist, 'index.html'))) {
     const dist = resolve(opts.webDist);

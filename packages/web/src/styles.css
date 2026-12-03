@@ -179,3 +179,71 @@ touch-controls { display: none !important; pointer-events: none !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- buttons ---------- */
+.btn {
+  min-height: 56px;
+  padding: 0 22px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit; font-size: 22px; font-weight: 650;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+}
+.btn:hover:not(:disabled) { background: var(--surface-2); }
+.btn:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-primary { background: #ff8a3d; border-color: #ff8a3d; color: #241405; }
+.btn-primary:hover:not(:disabled) { background: #ff9b57; }
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-big { min-height: 72px; font-size: 26px; width: 100%; }
+.btn-displays { min-height: 44px; font-size: 20px; padding: 0 16px; }
+
+/* ---------- displays screen ---------- */
+.devices-screen { min-height: 100%; padding: 24px; background: var(--bg); color: var(--text); }
+.devices-head { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; flex-wrap: wrap; }
+.devices-title { flex: 1; min-width: 260px; }
+.devices-title h1 { margin: 0; font-size: 44px; }
+.devices-title p { margin: 4px 0 0; color: var(--text-muted); }
+
+.device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 20px; }
+.device-card {
+  background: var(--surface); border-radius: var(--radius); padding: 22px;
+  display: flex; flex-direction: column; gap: 16px; border: 2px solid var(--line);
+}
+.device-card.state-app_running { border-color: #34c47a; }
+.device-top { display: flex; align-items: center; gap: 16px; }
+.device-icon { font-size: 44px; }
+.device-names { flex: 1; min-width: 0; }
+.device-names h2 { margin: 0; font-size: 30px; }
+.device-model { color: var(--text-muted); font-size: 20px; }
+.badge { padding: 4px 12px; border-radius: 999px; font-size: 18px; font-weight: 700; }
+.badge-physical { background: #d9f3e4; color: #13502e; }
+.badge-simulated { background: #e9e2ff; color: #3b2a8a; }
+.device-state { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 600; }
+.state-dot { width: 14px; height: 14px; border-radius: 50%; background: #f0a43a; }
+.state-app_running .state-dot { background: #34c47a; }
+.state-unreachable .state-dot { background: #e5484d; }
+.device-actions { display: flex; flex-direction: column; gap: 10px; }
+.device-tests { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.callout { background: var(--surface-2); border-radius: 16px; padding: 14px 18px; font-size: 21px; }
+.callout ul { margin: 8px 0 0; padding-left: 22px; }
+.callout-ok { background: #d9f3e4; color: #13502e; }
+.callout-error { background: #fde2e1; color: #7a1d1a; }
+.callout-info { background: #e3ecff; color: #1d3a7a; }
+
+.diagnostics summary { cursor: pointer; font-size: 20px; color: var(--text-muted); min-height: 44px; display: flex; align-items: center; }
+.diagnostics dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 18px; margin: 8px 0 0; }
+.diagnostics dt { color: var(--text-muted); }
+.diagnostics dd { margin: 0; overflow-wrap: anywhere; }
+.dl-row { display: contents; }
+
+.spinner {
+  display: inline-block; width: 20px; height: 20px; vertical-align: -3px; margin-right: 8px;
+  border: 3px solid var(--line); border-top-color: #ff8a3d; border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

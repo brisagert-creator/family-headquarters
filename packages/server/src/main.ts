@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { CastBridge } from './cast/bridge';
+import { CastManagerClient } from './cast/castManagerClient';
 import { loadConfig } from './config';
 import { HouseholdRepo } from './db/householdRepo';
 import { migrate, openDatabase } from './db/migrate';
@@ -33,11 +34,18 @@ const bridge = config.FHQ_CAST_BRIDGE
     )
   : null;
 
+const allowedOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
 const { server } = createAppServer({
   service,
   webDist: config.FHQ_WEB_DIST,
-  allowedOrigins: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+  allowedOrigins,
   bridgeStatus: () => bridge?.state ?? 'disabled',
+  devices: {
+    client: new CastManagerClient(config.FHQ_CAST_MANAGER_URL),
+    // No parent auth yet (spec 07): display control only while bound to loopback.
+    enabled: !config.FHQ_ALLOW_LAN,
+    allowedOrigins,
+  },
 });
 
 server.listen(config.FHQ_PORT, config.FHQ_HOST, () => {

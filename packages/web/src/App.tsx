@@ -8,9 +8,11 @@ interface AppProps {
   transport: Transport;
   /** Receiver mode: touch-only kiosk on a Cast display. */
   kiosk?: boolean;
+  /** Shows the "Displays" button (browser mode with a server). */
+  onOpenDisplays?: () => void;
 }
 
-export function App({ transport, kiosk = false }: AppProps) {
+export function App({ transport, kiosk = false, onOpenDisplays }: AppProps) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
   useEffect(() => {
@@ -53,6 +55,11 @@ export function App({ transport, kiosk = false }: AppProps) {
         <div className="topbar-status">
           {snap?.demo && <span className="pill pill-demo">Demo</span>}
           <ConnectionPill connection={state.connection} />
+          {onOpenDisplays && (
+            <button type="button" className="btn btn-displays" onClick={onOpenDisplays}>
+              <span aria-hidden="true">📺</span> Displays
+            </button>
+          )}
         </div>
       </header>
 
