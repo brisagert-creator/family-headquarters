@@ -9,7 +9,8 @@ import { existsSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import { MAX_MESSAGE_BYTES, SnapshotSchema } from '@family-hq/shared';
+import { type ChimeMessage, ChimeMessageSchema, MAX_MESSAGE_BYTES, SnapshotSchema } from '@family-hq/shared';
+import { ChimeRunner } from '../packages/server/src/chime/runner';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { httpBackend } from '../mcp-server/src/client';
 import { TOOLS } from '../mcp-server/src/tools';
@@ -33,14 +34,17 @@ async function listen(s: Server): Promise<string> {
   return `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
 }
 
+let chime: ChimeMessage | null = null;
+
 beforeAll(async () => {
   if (!haveVenv) return;
-  const { service } = makeService();
-  const snapshot = service.snapshot();
+  const { service, repo } = makeService();
+  const runner = new ChimeRunner(repo, { defaultTimeZone: 'America/Chicago', publish: (m) => (chime = m) });
+  runner.preview();
   recorded = JSON.parse(
     execFileSync(python, [join(root, 'cast-manager', 'tests', 'contract_dump.py')], {
       cwd: join(root, 'cast-manager'),
-      input: JSON.stringify(snapshot),
+      input: JSON.stringify({ snapshot: service.snapshot(), chime }),
       encoding: 'utf8',
     }),
   ) as Recorded;
@@ -53,7 +57,11 @@ beforeAll(async () => {
       res.end(JSON.stringify(hit?.body ?? { error: { code: 'not_recorded', message: `${req.method} ${req.url}` } }));
     }),
   );
-  const app = createAppServer({ service, bridgeStatus: () => 'connected' });
+  const app = createAppServer({
+    service,
+    bridgeStatus: () => 'connected',
+    chimes: { runner, controlEnabled: true, allowedOrigins: [] },
+  });
   serverUrl = await listen(app.server);
 }, 60_000);
 
@@ -63,7 +71,12 @@ describe.skipIf(!haveVenv)('contract: Cast Manager <-> server and MCP', () => {
   it('server snapshot is valid, fits in one Cast message, and the real /bridge accepts it', () => {
     expect(SnapshotSchema.safeParse(makeService().service.snapshot()).success).toBe(true);
     expect(JSON.stringify(makeService().service.snapshot()).length).toBeLessThan(MAX_MESSAGE_BYTES);
-    expect(recorded['WS publish']?.body).toEqual({ type: 'published', sent: 1, failed: 0 });
+    expect(recorded['WS publish snapshot']?.body).toEqual({ type: 'published', sent: 1, failed: 0 });
+  });
+
+  it('server chime messages are valid and the real /bridge relays them (R5.13)', () => {
+    expect(ChimeMessageSchema.safeParse(chime).success).toBe(true);
+    expect(recorded['WS publish chime']?.body).toEqual({ type: 'published', sent: 1, failed: 0 });
   });
 
   it('server CastManagerClient parses every recorded reply', async () => {
@@ -94,11 +107,10 @@ describe.skipIf(!haveVenv)('contract: Cast Manager <-> server and MCP', () => {
     for (const t of TOOLS) {
       const args = 'deviceId' in t.input.shape ? { deviceId: 'sim-kitchen' } : {};
       const r = await t.run(args, backend);
-      if (t.name === 'get_scheduler_status') {
-        expect(r).toMatchObject({ ok: false, error: { code: 'not_implemented' } });
-        continue;
-      }
       expect(r, t.name).toMatchObject({ ok: true });
+      if (t.name === 'get_scheduler_status') {
+        expect(r).toMatchObject({ data: { scheduler: { enabled: false, timeZone: 'America/Chicago' } } });
+      }
     }
     const health = await TOOLS.find((t) => t.name === 'get_application_health')?.run({}, backend);
     expect(health).toMatchObject({ ok: true, data: { castManager: { reachable: true }, server: { reachable: true } } });

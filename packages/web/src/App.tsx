@@ -1,5 +1,6 @@
 import type { SnapshotMember, SnapshotTask } from '@family-hq/shared';
 import { useEffect, useMemo, useReducer, useState } from 'react';
+import { playChime } from './audio';
 import { avatar, taskIcon } from './icons';
 import { type Connection, initialState, reducer, viewMembers } from './store';
 import type { Transport } from './transport/types';
@@ -10,9 +11,11 @@ interface AppProps {
   kiosk?: boolean;
   /** Shows the "Displays" button (browser mode with a server). */
   onOpenDisplays?: () => void;
+  /** Shows the "Chimes" button (browser mode with a server). */
+  onOpenChimes?: () => void;
 }
 
-export function App({ transport, kiosk = false, onOpenDisplays }: AppProps) {
+export function App({ transport, kiosk = false, onOpenDisplays, onOpenChimes }: AppProps) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
   useEffect(() => {
@@ -26,6 +29,17 @@ export function App({ transport, kiosk = false, onOpenDisplays }: AppProps) {
       transport.stop();
     };
   }, [transport]);
+
+  // Play each new chime once (the reducer already dropped repeats) and show it for a few seconds.
+  const [chimeBanner, setChimeBanner] = useState<string | null>(null);
+  useEffect(() => {
+    const c = state.chime;
+    if (!c) return;
+    void playChime(c.sound, c.repetitions, c.volume);
+    setChimeBanner(c.preview ? 'Chime preview' : formatChimeTime(c.localTime));
+    const t = setTimeout(() => setChimeBanner(null), 6000);
+    return () => clearTimeout(t);
+  }, [state.chime]);
 
   useEffect(() => {
     if (!state.notice) return;
@@ -55,6 +69,11 @@ export function App({ transport, kiosk = false, onOpenDisplays }: AppProps) {
         <div className="topbar-status">
           {snap?.demo && <span className="pill pill-demo">Demo</span>}
           <ConnectionPill connection={state.connection} />
+          {onOpenChimes && (
+            <button type="button" className="btn btn-displays" onClick={onOpenChimes}>
+              <span aria-hidden="true">🔔</span> Chimes
+            </button>
+          )}
           {onOpenDisplays && (
             <button type="button" className="btn btn-displays" onClick={onOpenDisplays}>
               <span aria-hidden="true">📺</span> Displays
@@ -87,8 +106,22 @@ export function App({ transport, kiosk = false, onOpenDisplays }: AppProps) {
       <div className="notice" role="status" aria-live="polite">
         {state.notice}
       </div>
+
+      {chimeBanner && (
+        <div className="chime-banner" role="status" aria-live="polite">
+          <span className="chime-bell" aria-hidden="true">🔔</span>
+          <span>{chimeBanner}</span>
+        </div>
+      )}
     </div>
   );
+}
+
+/** "15:00" -> "3:00 PM" (or the locale's own format). */
+function formatChimeTime(localTime: string): string {
+  const [h, m] = localTime.split(':').map(Number);
+  const d = new Date(Date.UTC(2000, 0, 1, h ?? 0, m ?? 0));
+  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(d);
 }
 
 function useNow(intervalMs: number): number {

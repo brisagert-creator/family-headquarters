@@ -1,4 +1,4 @@
-import { synthesize } from '@family-hq/shared';
+import { type ChimeSound, chimeSynthSpec, synthesize } from '@family-hq/shared';
 
 let ctx: AudioContext | null = null;
 
@@ -9,17 +9,15 @@ export interface ChimeAttempt {
 }
 
 /**
- * Play a short synthesized bell. "started" only means audio was scheduled; whether anyone
- * heard it is unverifiable from here (hardware-integration steering).
+ * Play a synthesized chime. "started" only means audio was scheduled; whether anyone heard it is
+ * unverifiable from here (hardware-integration steering). In a desktop browser the context stays
+ * "suspended" until the page has been clicked once (autoplay policy).
  */
-export async function playChime(repetitions = 1, volume = 0.6): Promise<ChimeAttempt> {
+export async function playChime(sound: ChimeSound = 'bell', repetitions = 1, volume = 0.6): Promise<ChimeAttempt> {
   try {
     ctx ??= new AudioContext();
     if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined);
-    const samples = synthesize(
-      { frequencyHz: 880, toneMs: 900, gapMs: 250, repetitions, volume },
-      ctx.sampleRate,
-    );
+    const samples = synthesize(chimeSynthSpec(sound, repetitions, volume), ctx.sampleRate);
     const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
     buffer.copyToChannel(samples, 0);
     const src = ctx.createBufferSource();

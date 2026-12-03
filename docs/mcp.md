@@ -14,7 +14,7 @@ Kiro --stdio--> mcp-server --HTTP--> Cast Manager --Cast--> Nest Hub
 | `discover_cast_devices` | no | Devices on the LAN with opaque ids, names, models, `source` |
 | `get_cast_device_status` | no | Connection state, Family HQ running, last contact, last error |
 | `get_receiver_health` | no | Receiver version, relay WebSocket state, last contact, last error |
-| `get_scheduler_status` | no | Chime scheduler state (returns `not_implemented` until spec 05 task 5.6 lands) |
+| `get_scheduler_status` | no | Next and last chime, time zone, quiet hours, and the duplicate-prevention cursor, from the server's `/api/scheduler`. Returns `not_implemented` only against a server version without the scheduler |
 | `get_application_health` | no | Server and Cast Manager health, allow-listed fields only |
 | `launch_family_hq` | **yes** | Real launch outcome from the device |
 | `stop_family_hq` | **yes** | Real stop outcome |

@@ -46,6 +46,7 @@ export const ChimeConfigSchema = z
 
 export type ChimeConfig = z.infer<typeof ChimeConfigSchema>;
 export type ChimeMode = (typeof CHIME_MODES)[number];
+export type ChimeSound = (typeof CHIME_SOUNDS)[number];
 
 export function parseChimeConfig(input: unknown): ChimeConfig {
   return ChimeConfigSchema.parse(input);

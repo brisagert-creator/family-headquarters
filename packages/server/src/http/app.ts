@@ -10,6 +10,7 @@ import {
 import express from 'express';
 import { type WebSocket, WebSocketServer } from 'ws';
 import type { HouseholdService } from '../household/service';
+import { type ChimeRouterOptions, schedulerRouter } from './chimes';
 import { type DeviceRouterOptions, deviceRouter } from './devices';
 import { originAllowed } from './origin';
 
@@ -25,9 +26,18 @@ export interface AppOptions {
   bridgeStatus?: () => string;
   /** Device screen API (spec 04). Omitted when the Cast Manager is not configured. */
   devices?: DeviceRouterOptions;
+  /** Chime scheduler status and settings (spec 05). */
+  chimes?: ChimeRouterOptions;
 }
 
-export function createAppServer(opts: AppOptions): { server: Server; wss: WebSocketServer } {
+export interface AppServer {
+  server: Server;
+  wss: WebSocketServer;
+  /** Sends a message to every connected browser client. */
+  broadcast(msg: ServerMessage): void;
+}
+
+export function createAppServer(opts: AppOptions): AppServer {
   const { service } = opts;
   const app = express();
   app.disable('x-powered-by');
@@ -39,6 +49,7 @@ export function createAppServer(opts: AppOptions): { server: Server; wss: WebSoc
     res.json(service.snapshot());
   });
   if (opts.devices) app.use('/api/devices', deviceRouter(opts.devices));
+  if (opts.chimes) app.use('/api', schedulerRouter(opts.chimes));
 
   if (opts.webDist && existsSync(resolve(opts.webDist, 'index.html'))) {
     const dist = resolve(opts.webDist);
@@ -86,10 +97,11 @@ export function createAppServer(opts: AppOptions): { server: Server; wss: WebSoc
     });
   });
 
-  service.on('change', () => {
-    const snap = serialize(service.snapshot());
-    for (const ws of wss.clients) if (ws.readyState === ws.OPEN) ws.send(snap);
-  });
+  const broadcast = (msg: ServerMessage) => {
+    const text = serialize(msg);
+    for (const ws of wss.clients) if (ws.readyState === ws.OPEN) ws.send(text);
+  };
+  service.on('change', () => broadcast(service.snapshot()));
 
-  return { server, wss };
+  return { server, wss, broadcast };
 }

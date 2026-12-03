@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { ChimesScreen } from './chimes/ChimesScreen';
 import { DevicesScreen } from './devices/DevicesScreen';
 import './styles.css';
 import { DemoTransport } from './transport/demo';
@@ -23,14 +24,19 @@ function useHashRoute(): [string, (r: string) => void] {
 
 function Root() {
   const [route, go] = useHashRoute();
-  const showDisplays = !demo && route === '/displays';
+  const screen = demo ? '' : route;
+  const other = screen === '/displays' || screen === '/chimes';
   return (
     <>
-      {/* The dashboard stays mounted so its live connection survives navigation. */}
-      <div hidden={showDisplays} style={{ height: '100%' }}>
-        <App transport={transport} {...(demo ? {} : { onOpenDisplays: () => go('/displays') })} />
+      {/* The dashboard stays mounted so its live connection (and chimes) survive navigation. */}
+      <div hidden={other} style={{ height: '100%' }}>
+        <App
+          transport={transport}
+          {...(demo ? {} : { onOpenDisplays: () => go('/displays'), onOpenChimes: () => go('/chimes') })}
+        />
       </div>
-      {showDisplays && <DevicesScreen onBack={() => go('')} />}
+      {screen === '/displays' && <DevicesScreen onBack={() => go('')} />}
+      {screen === '/chimes' && <ChimesScreen onBack={() => go('')} />}
     </>
   );
 }

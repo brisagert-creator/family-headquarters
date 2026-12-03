@@ -3,7 +3,7 @@ import { type Request, type Response, Router } from 'express';
 import { ZodError } from 'zod';
 import { CastManagerError } from '../cast/castManagerClient';
 import type { CastManagerClient } from '../cast/castManagerClient';
-import { originAllowed } from './origin';
+import { localControlGuard } from './guard';
 
 export interface DeviceRouterOptions {
   client: CastManagerClient;
@@ -22,24 +22,7 @@ function sendError(res: Response, status: number, code: string, message: string)
 /** Proxies the Cast Manager for the device screen (spec 04). Never talks to devices itself. */
 export function deviceRouter(opts: DeviceRouterOptions): Router {
   const r = Router();
-
-  r.use((req, res, next) => {
-    if (!opts.enabled) {
-      sendError(
-        res,
-        403,
-        'requires_parent_auth',
-        'Display control is only available on this computer until parent PINs are added.',
-      );
-      return;
-    }
-    // CSRF guard: state-changing calls must come from our own page (R7.9).
-    if (req.method !== 'GET' && !originAllowed(req, opts.allowedOrigins)) {
-      sendError(res, 403, 'bad_origin', 'Request origin not allowed.');
-      return;
-    }
-    next();
-  });
+  r.use(localControlGuard(opts.enabled, opts.allowedOrigins));
 
   const handle =
     (fn: (req: Request) => Promise<unknown>) =>

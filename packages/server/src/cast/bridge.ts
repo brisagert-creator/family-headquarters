@@ -1,4 +1,4 @@
-import { backoffDelay, parseClientMessage } from '@family-hq/shared';
+import { backoffDelay, type ChimeMessage, parseClientMessage, type Snapshot } from '@family-hq/shared';
 import WebSocket from 'ws';
 import type { HouseholdService } from '../household/service';
 
@@ -57,8 +57,17 @@ export class CastBridge {
   }
 
   publishSnapshot(): void {
-    if (this.ws?.readyState !== WebSocket.OPEN) return;
-    this.ws.send(JSON.stringify({ type: 'publish', payload: this.service.snapshot() }));
+    this.publish(this.service.snapshot());
+  }
+
+  /**
+   * Relay a message to receivers. Dropped (not queued) while disconnected: a chime that cannot
+   * be delivered now must not play later (at-most-once, R5.7).
+   */
+  publish(payload: Snapshot | ChimeMessage): boolean {
+    if (this.ws?.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(JSON.stringify({ type: 'publish', payload }));
+    return true;
   }
 
   /** Exposed for tests. */

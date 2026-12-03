@@ -1,10 +1,10 @@
-import { SnapshotSchema, type TaskSet } from '@family-hq/shared';
+import { ChimeMessageSchema, SnapshotSchema, type TaskSet } from '@family-hq/shared';
 import { playChime } from '../audio';
 import type { Transport, TransportHandlers } from '../transport/types';
 
 export const NAMESPACE = 'urn:x-cast:app.familyhq.control';
 /** Bump on every receiver change so senders can tell which build the device loaded. */
-export const RECEIVER_VERSION = 5;
+export const RECEIVER_VERSION = 6;
 
 /**
  * Receiver mode: data arrives over the Cast channel from the Cast Manager
@@ -46,9 +46,12 @@ export class CastTransport implements Transport {
           }
           return; // no reply: snapshots are fire-and-forget
         }
-        case 'chime':
-          void playChime();
+        case 'chime': {
+          // Scheduled chime relayed by the Cast Manager. The store plays each slotId once.
+          const parsed = ChimeMessageSchema.safeParse(data);
+          if (parsed.success) h.onMessage(parsed.data);
           return;
+        }
         case 'ping':
           reply(ev.senderId, { type: 'ack', received: 'ping' });
           return;

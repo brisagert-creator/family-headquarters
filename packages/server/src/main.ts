@@ -1,7 +1,9 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import type { ChimeMessage } from '@family-hq/shared';
 import { CastBridge } from './cast/bridge';
 import { CastManagerClient } from './cast/castManagerClient';
+import { ChimeRunner } from './chime/runner';
 import { loadConfig } from './config';
 import { HouseholdRepo } from './db/householdRepo';
 import { migrate, openDatabase } from './db/migrate';
@@ -34,28 +36,40 @@ const bridge = config.FHQ_CAST_BRIDGE
     )
   : null;
 
+// Chimes go to browser dashboards and, through the Cast Manager, to receivers (spec 05, R5.13).
+let broadcast: (msg: ChimeMessage) => void = () => {};
+const chimes = new ChimeRunner(repo, {
+  defaultTimeZone: config.FHQ_TIMEZONE,
+  publish: (msg) => {
+    broadcast(msg);
+    const relayed = bridge?.publish(msg) ?? false;
+    console.log(`Chime ${msg.preview ? 'preview' : msg.slotId}: sent to browsers${relayed ? ' and displays' : ' (no display relay)'}`);
+  },
+});
+
 const allowedOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
-const { server } = createAppServer({
+// No parent auth yet (spec 07): hardware and settings control only while bound to loopback.
+const controlEnabled = !config.FHQ_ALLOW_LAN;
+const app = createAppServer({
   service,
   webDist: config.FHQ_WEB_DIST,
   allowedOrigins,
   bridgeStatus: () => bridge?.state ?? 'disabled',
-  devices: {
-    client: new CastManagerClient(config.FHQ_CAST_MANAGER_URL),
-    // No parent auth yet (spec 07): display control only while bound to loopback.
-    enabled: !config.FHQ_ALLOW_LAN,
-    allowedOrigins,
-  },
+  devices: { client: new CastManagerClient(config.FHQ_CAST_MANAGER_URL), enabled: controlEnabled, allowedOrigins },
+  chimes: { runner: chimes, controlEnabled, allowedOrigins },
 });
+broadcast = app.broadcast;
 
-server.listen(config.FHQ_PORT, config.FHQ_HOST, () => {
+app.server.listen(config.FHQ_PORT, config.FHQ_HOST, () => {
   console.log(`Family HQ server on http://${config.FHQ_HOST}:${config.FHQ_PORT}`);
   bridge?.start();
+  chimes.start();
 });
 
 const shutdown = () => {
+  chimes.stop();
   bridge?.stop();
-  server.close(() => db.close());
+  app.server.close(() => db.close());
 };
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

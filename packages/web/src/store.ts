@@ -1,4 +1,4 @@
-import type { ServerMessage, Snapshot, SnapshotMember } from '@family-hq/shared';
+import type { ChimeMessage, ServerMessage, Snapshot, SnapshotMember } from '@family-hq/shared';
 
 export type Connection = 'connecting' | 'online' | 'offline' | 'demo';
 
@@ -15,7 +15,13 @@ export interface State {
   pending: Pending[];
   connection: Connection;
   notice: string | null;
+  /** Latest chime to play and show. A new slotId means "play now". */
+  chime: ChimeMessage | null;
+  /** Recently handled chime slot ids, so a repeated delivery never plays twice (R5.13). */
+  chimeSeen: string[];
 }
+
+const CHIME_MEMORY = 50;
 
 export type Action =
   | { type: 'message'; msg: ServerMessage }
@@ -27,7 +33,14 @@ export type Action =
 /** Optimistic changes not confirmed within this window are reverted (R2.6). */
 export const PENDING_TIMEOUT_MS = 8000;
 
-export const initialState: State = { snapshot: null, pending: [], connection: 'connecting', notice: null };
+export const initialState: State = {
+  snapshot: null,
+  pending: [],
+  connection: 'connecting',
+  notice: null,
+  chime: null,
+  chimeSeen: [],
+};
 
 function confirmed(s: Snapshot, p: Pending): boolean {
   const m = s.members.find((x) => x.id === p.memberId);
@@ -44,6 +57,10 @@ export function reducer(state: State, action: Action): State {
         const cur = state.snapshot;
         if (cur && cur.revision === msg.revision && cur.generatedAt === msg.generatedAt) return state;
         return { ...state, snapshot: msg, pending: state.pending.filter((p) => !confirmed(msg, p)) };
+      }
+      if (msg.type === 'chime') {
+        if (state.chimeSeen.includes(msg.slotId)) return state;
+        return { ...state, chime: msg, chimeSeen: [...state.chimeSeen, msg.slotId].slice(-CHIME_MEMORY) };
       }
       if (msg.type === 'task.result') {
         if (!state.pending.some((p) => p.id === msg.id)) return state;

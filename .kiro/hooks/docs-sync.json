@@ -5,7 +5,7 @@
       "name": "Docs sync on architecture/deployment change",
       "trigger": "PostFileSave",
       "description": "Asks the agent to find docs affected by an architecture/deployment change, fix stale install instructions, and report inconsistencies. Never publishes.",
-      "matcher": "(package\\.json|\\.env\\.example|pyproject\\.toml|vite\\.config\\.ts|[\\\\/]workflows[\\\\/][^\\\\/]+\\.ya?ml|mcp\\.json|kiro-mcp\\.example\\.json|[\\\\/]config\\.(ts|py)|[\\\\/]main\\.ts|__main__\\.py)$",
+      "matcher": "(package\\.json|\\.env\\.example|pyproject\\.toml|vite\\.config\\.ts|[\\\\/]workflows[\\\\/][^\\\\/]+\\.ya?ml|mcp\\.json|kiro-mcp\\.example\\.json|packages[\\\\/]server[\\\\/]src[\\\\/](config|main)\\.ts|family_hq_cast[\\\\/](config|__main__)\\.py|mcp-server[\\\\/]src[\\\\/]index\\.ts)$",
       "action": {
         "type": "agent",
         "prompt": "An architecture or deployment file was just saved (ports, env vars, scripts, build, CI, MCP config, or service entry points). Before finishing: (1) compare the change against docs/ (install, architecture, troubleshooting, mcp.md, cast-limitations.md), README.md, .env.example, and the steering files; (2) update installation or configuration instructions that are now wrong; (3) list any remaining inconsistencies between implementation and documented behavior in your reply. Do not push, publish, or delete anything, and record nothing as verified that was not observed."

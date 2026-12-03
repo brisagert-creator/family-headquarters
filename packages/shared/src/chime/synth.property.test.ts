@@ -1,6 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { synthesize, totalDurationMs } from './synth';
+import { CHIME_SOUNDS } from './config';
+import { chimeSynthSpec } from './sounds';
+import { SynthSpecSchema, synthesize, totalDurationMs } from './synth';
 
 const validSpec = fc.record({
   frequencyHz: fc.double({ min: 100, max: 4000, noNaN: true }),
@@ -37,6 +39,21 @@ describe('synthesizer properties (R5.16)', () => {
         expect(Math.abs(actualMs - totalDurationMs(spec))).toBeLessThanOrEqual(5);
       }),
       { numRuns: 60 },
+    );
+  });
+
+  it('every configurable sound yields a valid synth spec for any valid repetitions/volume', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...CHIME_SOUNDS),
+        fc.integer({ min: 1, max: 5 }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        (sound, reps, vol) => {
+          const spec = chimeSynthSpec(sound, reps, vol);
+          expect(SynthSpecSchema.safeParse(spec).success).toBe(true);
+          expect(spec.volume).toBeLessThanOrEqual(vol + 1e-9);
+        },
+      ),
     );
   });
 

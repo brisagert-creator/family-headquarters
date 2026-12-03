@@ -23,7 +23,7 @@ async def _no_sleep(_seconds: float) -> None:
 
 
 def main() -> None:
-    snapshot = json.load(sys.stdin)
+    messages = json.load(sys.stdin)  # {"snapshot": ..., "chime": ...} built by the TS server
     service = CastService(SimulatedAdapter(), app_id="CONTRACT1", sleep=_no_sleep)
     app = create_app(service, Settings(_env_file=None, cast_app_id="CONTRACT1"))
     out: dict[str, dict] = {}
@@ -44,8 +44,9 @@ def main() -> None:
         rec("POST", "/devices/sim-other/launch")  # 404 error body
         rec("POST", "/devices/NOT_VALID/launch")  # 422 error body
         with c.websocket_connect("/bridge") as ws:
-            ws.send_json({"type": "publish", "payload": snapshot})
-            out["WS publish"] = {"status": 200, "body": ws.receive_json()}
+            for kind in ("snapshot", "chime"):
+                ws.send_json({"type": "publish", "payload": messages[kind]})
+                out[f"WS publish {kind}"] = {"status": 200, "body": ws.receive_json()}
         rec("POST", "/devices/sim-hallway/stop")  # not running
         rec("POST", "/devices/sim-kitchen/stop")  # running -> stopped
     json.dump(out, sys.stdout)

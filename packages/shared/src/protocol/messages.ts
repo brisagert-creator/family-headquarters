@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CHIME_SOUNDS } from '../chime/config';
 import { IdSchema, LocalDateSchema, MEMBER_ROLES } from '../household/schemas';
 
 /** Cast custom messages are limited to 64 KiB; stay well under it. */
@@ -54,6 +55,22 @@ export type TaskSet = z.infer<typeof TaskSetSchema>;
 
 export const HelloSchema = z.object({ v: z.literal(1), type: z.literal('hello') });
 
+/**
+ * Server -> clients when a chime slot is due (R5.13), or for a preview (R5.12).
+ * Clients play each slotId at most once.
+ */
+export const ChimeMessageSchema = z.object({
+  v: z.literal(1),
+  type: z.literal('chime'),
+  slotId: z.string().min(1).max(120),
+  localTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  sound: z.enum(CHIME_SOUNDS),
+  repetitions: z.number().int().min(1).max(5),
+  volume: z.number().min(0).max(1),
+  preview: z.boolean(),
+});
+export type ChimeMessage = z.infer<typeof ChimeMessageSchema>;
+
 export const ClientMessageSchema = z.discriminatedUnion('type', [TaskSetSchema, HelloSchema]);
 export type ClientMessage = z.infer<typeof ClientMessageSchema>;
 
@@ -75,7 +92,7 @@ export const ErrorMessageSchema = z.object({
 });
 export type ErrorMessage = z.infer<typeof ErrorMessageSchema>;
 
-export type ServerMessage = Snapshot | TaskResult | ErrorMessage;
+export type ServerMessage = Snapshot | TaskResult | ErrorMessage | ChimeMessage;
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: ErrorMessage };
 

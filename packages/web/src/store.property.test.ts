@@ -40,6 +40,13 @@ const actionArb: fc.Arbitrary<Action> = fc.oneof(
   fc
     .tuple(fc.string({ minLength: 1, maxLength: 6 }), fc.boolean())
     .map(([id, ok]) => ({ type: 'message', msg: { v: 1, type: 'task.result', id, ok } }) as Action),
+  fc.constantFrom('UTC|2026-12-02T15:00', 'UTC|2026-12-02T16:00', 'UTC|2026-12-02T17:00').map(
+    (slotId) =>
+      ({
+        type: 'message',
+        msg: { v: 1, type: 'chime', slotId, localTime: '15:00', sound: 'bell', repetitions: 1, volume: 0.5, preview: false },
+      }) as Action,
+  ),
 );
 
 describe('dashboard store', () => {
@@ -65,6 +72,22 @@ describe('dashboard store', () => {
           expect(m.progress).toBeGreaterThanOrEqual(0);
           expect(m.progress).toBeLessThanOrEqual(1);
         }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it('R5.13 each chime slot is accepted for playback at most once, whatever the delivery order', () => {
+    fc.assert(
+      fc.property(fc.array(actionArb, { maxLength: 40 }), (actions) => {
+        let s = initialState;
+        const played: string[] = [];
+        for (const a of actions) {
+          const next = reducer(s, a);
+          if (next.chime !== s.chime && next.chime) played.push(next.chime.slotId);
+          s = next;
+        }
+        expect(new Set(played).size).toBe(played.length);
       }),
       { numRuns: 300 },
     );
