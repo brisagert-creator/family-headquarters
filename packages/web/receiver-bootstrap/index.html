@@ -12,6 +12,10 @@
     #clock { font-size: 120px; font-weight: 700; line-height: 1; margin: 12px 0; font-variant-numeric: tabular-nums; }
     #status, #caps { font-size: 26px; margin: 6px 0; }
     #tap { width: 240px; height: 96px; font-size: 28px; border-radius: 48px; border: 0; background: #ffb454; color: #14110f; margin-top: 16px; }
+    /* The Cast framework adds a full-screen <touch-controls> overlay for its media player UI.
+       Observed on a Nest Hub Max (2026-12-02): it sat on top of the page and captured every touch.
+       This app has no media player, so hide it. */
+    touch-controls { display: none !important; pointer-events: none !important; }
     .badge { display: inline-block; padding: 4px 14px; border-radius: 999px; background: #3a2f27; font-size: 22px; }
   </style>
 </head>
@@ -19,7 +23,7 @@
   <main>
     <div>
       <h1>Family HQ</h1>
-      <span class="badge">Receiver bootstrap v3: no household data</span>
+      <span class="badge">Receiver bootstrap v4: no household data</span>
       <div id="clock" aria-live="off">--:--</div>
       <div id="status">Starting...</div>
       <div id="caps"></div>
@@ -36,7 +40,7 @@
       var tapEl = document.getElementById('tap');
       var clockEl = document.getElementById('clock');
       // Bump on every change so the sender can tell which version the device actually loaded.
-      var RECEIVER_VERSION = 3;
+      var RECEIVER_VERSION = 4;
       var taps = 0;
       // Counted per event type so we can see which input events reach the page on the device.
       var events = { pointerdown: 0, touchstart: 0, click: 0, documentPointerdown: 0 };
