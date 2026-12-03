@@ -37,6 +37,10 @@ _None triggered yet._
 - Verified independently: the server's `/api/snapshot` afterwards listed 5 completed tasks (revision 18), so touch events traveled Hub -> Cast channel -> Cast Manager -> /bridge -> server -> SQLite.
 - Server -> Hub direction: a task set through the server's browser WebSocket (`t-morgan-dishes`) returned `ok: true`, and the owner confirmed it appeared as done on the Hub without touching it. Both directions work live.
 
+## Hardware milestone: launching from the Displays screen (2026-12-02)
+- The owner ran a five-step checklist in a browser on the dev PC (`http://127.0.0.1:18080/#/displays`) against the Nest Hub Max: card shows physical device and state; Stop returns the Hub to its home screen; Launch turns it back into the dashboard; Test display shows the striped pattern; Test audio plays the chime. Owner's report: "Everything works!"
+- This is the first audio check. It is recorded as owner-reported; the software itself can only report that the receiver's AudioContext was running.
+
 ## Spec-driven design decisions
 1. **Receiver data path (2026-12-02).** Problem: the receiver is served over HTTPS (GitHub Pages) and so cannot reach a plain-HTTP server on the LAN; a Nest Hub cannot trust a private CA. Capability: spec design section with an options table (public tunnel, real domain + public cert, relay over the Cast channel). Decision: relay over the Cast connection the Cast Manager already holds. Outcome: no internet exposure of household data, no certificates, and the Cast Manager stays the only hardware boundary. Limitation recorded in the spec: LAN-trust model until pairing/HMAC (spec 04). Files: `.kiro/specs/03-google-cast-integration/design.md`.
 
