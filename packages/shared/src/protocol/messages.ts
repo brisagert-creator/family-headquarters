@@ -1,0 +1,103 @@
+import { z } from 'zod';
+import { IdSchema, LocalDateSchema, MEMBER_ROLES } from '../household/schemas';
+
+/** Cast custom messages are limited to 64 KiB; stay well under it. */
+export const MAX_MESSAGE_BYTES = 60_000;
+
+export const SnapshotTaskSchema = z.object({
+  taskId: IdSchema,
+  routineId: IdSchema,
+  routineName: z.string().max(60),
+  title: z.string().max(80),
+  icon: z.string().max(32).optional(),
+  done: z.boolean(),
+});
+export type SnapshotTask = z.infer<typeof SnapshotTaskSchema>;
+
+export const SnapshotMemberSchema = z.object({
+  id: IdSchema,
+  displayName: z.string().max(40),
+  avatar: z.string().max(32),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  role: z.enum(MEMBER_ROLES),
+  progress: z.number().min(0).max(1),
+  tasks: z.array(SnapshotTaskSchema).max(100),
+});
+export type SnapshotMember = z.infer<typeof SnapshotMemberSchema>;
+
+export const SnapshotSchema = z.object({
+  v: z.literal(1),
+  type: z.literal('snapshot'),
+  /** Monotonic per server process; clients ignore older revisions. */
+  revision: z.number().int().min(0),
+  generatedAt: z.string().max(40),
+  localDate: LocalDateSchema,
+  timeZone: z.string().max(64),
+  householdName: z.string().max(60),
+  demo: z.boolean(),
+  members: z.array(SnapshotMemberSchema).max(12),
+  announcements: z.array(z.object({ id: IdSchema, body: z.string().max(500) })).max(10),
+});
+export type Snapshot = z.infer<typeof SnapshotSchema>;
+
+/** Client -> server (browser WebSocket or receiver via Cast Manager). */
+export const TaskSetSchema = z.object({
+  v: z.literal(1),
+  type: z.literal('task.set'),
+  /** Client-generated id, echoed in the result so clients can reconcile. */
+  id: z.string().min(1).max(64),
+  memberId: IdSchema,
+  taskId: IdSchema,
+  done: z.boolean(),
+});
+export type TaskSet = z.infer<typeof TaskSetSchema>;
+
+export const HelloSchema = z.object({ v: z.literal(1), type: z.literal('hello') });
+
+export const ClientMessageSchema = z.discriminatedUnion('type', [TaskSetSchema, HelloSchema]);
+export type ClientMessage = z.infer<typeof ClientMessageSchema>;
+
+/** Server -> client. */
+export const TaskResultSchema = z.object({
+  v: z.literal(1),
+  type: z.literal('task.result'),
+  id: z.string().max(64),
+  ok: z.boolean(),
+  error: z.string().max(40).optional(),
+});
+export type TaskResult = z.infer<typeof TaskResultSchema>;
+
+export const ErrorMessageSchema = z.object({
+  v: z.literal(1),
+  type: z.literal('error'),
+  code: z.enum(['invalid_message', 'too_large', 'not_found', 'internal']),
+  message: z.string().max(200),
+});
+export type ErrorMessage = z.infer<typeof ErrorMessageSchema>;
+
+export type ServerMessage = Snapshot | TaskResult | ErrorMessage;
+
+export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: ErrorMessage };
+
+function err(code: ErrorMessage['code'], message: string): { ok: false; error: ErrorMessage } {
+  return { ok: false, error: { v: 1, type: 'error', code, message } };
+}
+
+/** Parse untrusted text. Never throws (WebSocket message properties). */
+export function parseClientMessage(raw: unknown): ParseResult<ClientMessage> {
+  if (typeof raw !== 'string') return err('invalid_message', 'Expected a text frame');
+  if (raw.length > MAX_MESSAGE_BYTES) return err('too_large', 'Message too large');
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return err('invalid_message', 'Malformed JSON');
+  }
+  const parsed = ClientMessageSchema.safeParse(data);
+  if (!parsed.success) return err('invalid_message', 'Unknown or invalid message');
+  return { ok: true, value: parsed.data };
+}
+
+export function serialize(msg: ServerMessage | ClientMessage): string {
+  return JSON.stringify(msg);
+}

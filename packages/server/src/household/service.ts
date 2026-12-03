@@ -1,0 +1,92 @@
+import { EventEmitter } from 'node:events';
+import {
+  buildSnapshot,
+  DEMO_ANNOUNCEMENTS,
+  DEMO_MEMBERS,
+  DEMO_ROUTINES,
+  formatDate,
+  instancesFor,
+  localDateOf,
+  type Snapshot,
+  type TaskSet,
+} from '@family-hq/shared';
+import type { HouseholdRepo } from '../db/householdRepo';
+
+export type SetTaskResult = { ok: true; changed: boolean } | { ok: false; error: 'not_found' };
+
+export interface HouseholdServiceOptions {
+  timeZone: string;
+  householdName: string;
+  now?: () => number;
+}
+
+/** Household rules on top of the repo. Emits 'change' after any state change. */
+export class HouseholdService extends EventEmitter<{ change: [] }> {
+  private revision = 0;
+  private readonly now: () => number;
+
+  constructor(
+    private readonly repo: HouseholdRepo,
+    private readonly opts: HouseholdServiceOptions,
+  ) {
+    super();
+    this.now = opts.now ?? Date.now;
+  }
+
+  today(): string {
+    return formatDate(localDateOf(this.now(), this.opts.timeZone));
+  }
+
+  snapshot(): Snapshot {
+    const localDate = this.today();
+    this.revision += 1;
+    return buildSnapshot({
+      revision: this.revision,
+      generatedAt: new Date(this.now()).toISOString(),
+      localDate,
+      timeZone: this.opts.timeZone,
+      householdName: this.opts.householdName,
+      demo: this.isDemo(),
+      members: this.repo.listMembers(),
+      routines: this.repo.listRoutines(),
+      completions: this.repo.listCompletions(localDate),
+      announcements: this.repo.listAnnouncements(),
+    });
+  }
+
+  /**
+   * Mark a task done/undone for today. Unknown ids, a task belonging to another member, or a
+   * task not scheduled today return not_found and change nothing (R1.7, R1.14). Idempotent (R1.4).
+   */
+  setTask(msg: Pick<TaskSet, 'memberId' | 'taskId' | 'done'>): SetTaskResult {
+    if (this.repo.taskOwner(msg.taskId) !== msg.memberId) return { ok: false, error: 'not_found' };
+    const localDate = this.today();
+    const scheduled = instancesFor(
+      this.repo.listRoutines().filter((r) => r.memberId === msg.memberId),
+      localDate,
+    ).some((i) => i.taskId === msg.taskId);
+    if (!scheduled) return { ok: false, error: 'not_found' };
+    const changed = this.repo.setCompletion(
+      { taskId: msg.taskId, memberId: msg.memberId, localDate },
+      msg.done,
+    );
+    if (changed) this.emit('change');
+    return { ok: true, changed };
+  }
+
+  seedDemo(): void {
+    const createdAt = new Date(this.now()).toISOString();
+    this.repo.transaction(() => {
+      for (const m of DEMO_MEMBERS) this.repo.insertMember(m);
+      for (const r of DEMO_ROUTINES) this.repo.insertRoutine(r);
+      for (const a of DEMO_ANNOUNCEMENTS) this.repo.insertAnnouncement(a, createdAt);
+      // Persisted, so the "Demo" label survives restarts (found in a local smoke run).
+      this.repo.setSetting('demo_seeded', true);
+    });
+  }
+
+  /** True while the household still contains the seeded fictional demo data. */
+  isDemo(): boolean {
+    return this.repo.getSetting('demo_seeded') === true;
+  }
+}

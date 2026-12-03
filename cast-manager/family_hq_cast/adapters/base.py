@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from ..models import Source
+
+# (device_id, message) for messages the receiver sends on its own (not replies).
+EventListener = Callable[[str, dict[str, Any]], None]
 
 
 @dataclass(frozen=True)
@@ -39,6 +43,14 @@ class CastAdapter(Protocol):
         self, device_id: str, payload: dict[str, Any], timeout: float
     ) -> dict[str, Any] | None:
         """Send a JSON message on the Family HQ namespace. Returns the receiver's reply, if any."""
+        ...
+
+    async def post(self, device_id: str, payload: dict[str, Any]) -> None:
+        """Send a JSON message on the Family HQ namespace without waiting for a reply."""
+        ...
+
+    def set_event_listener(self, listener: EventListener | None) -> None:
+        """Register a callback for receiver-originated messages. May be called from any thread."""
         ...
 
     async def close(self) -> None: ...

@@ -1,0 +1,181 @@
+/* Family HQ: warm appliance look. Sizes follow product steering: targets >= 56px (72px for
+   child-facing task rows), base text >= 24px on the dashboard, clock >= 96px on a Hub. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #fbf6ef;
+  --surface: #ffffff;
+  --surface-2: #f3ebe0;
+  --text: #2a211b;
+  --text-muted: #6b5a4c;
+  --line: #e6dccf;
+  --done-bg: #eef7f1;
+  --done-text: #1d5c3a;
+  --focus: #1f5fd6;
+  --radius: 28px;
+  --shift-x: 0px;
+  --shift-y: 0px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 24px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17120f;
+    --surface: #231c17;
+    --surface-2: #2e251e;
+    --text: #fbf3e8;
+    --text-muted: #c9b8a6;
+    --line: #3b3028;
+    --done-bg: #1c2e23;
+    --done-text: #a6e6c0;
+    --focus: #8fb4ff;
+  }
+}
+
+/* Kiosk (Cast receiver) always uses the dark theme: it is on in kitchens at night. */
+.kiosk {
+  --bg: #17120f;
+  --surface: #231c17;
+  --surface-2: #2e251e;
+  --text: #fbf3e8;
+  --text-muted: #c9b8a6;
+  --line: #3b3028;
+  --done-bg: #1c2e23;
+  --done-text: #a6e6c0;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); }
+
+/* The Cast framework's media-player touch overlay captured every touch on a Nest Hub Max
+   (observed 2026-12-02). This app has no media player. */
+touch-controls { display: none !important; pointer-events: none !important; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+  padding: 20px 24px 16px;
+  background: var(--bg);
+  color: var(--text);
+  transform: translate(var(--shift-x), var(--shift-y));
+  transition: transform 2s ease;
+}
+.kiosk { cursor: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
+
+/* ---------- top bar ---------- */
+.topbar { display: flex; align-items: center; gap: 28px; }
+.clock { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.clock-time { font-size: clamp(96px, 11vw, 150px); font-weight: 750; line-height: 0.9; letter-spacing: -0.03em; }
+.clock-period { font-size: 36px; font-weight: 600; color: var(--text-muted); text-transform: lowercase; }
+.topbar-info { flex: 1; min-width: 0; }
+.household { font-size: 26px; color: var(--text-muted); font-weight: 600; }
+.today { font-size: 34px; font-weight: 650; }
+.topbar-status { display: flex; gap: 10px; align-self: flex-start; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 999px; font-size: 20px; font-weight: 600;
+  background: var(--surface-2); color: var(--text);
+}
+.pill::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.pill-online::before { background: #34c47a; }
+.pill-connecting::before, .pill-offline::before { background: #f0a43a; }
+.pill-demo { background: #ffe8c2; color: #5a3a00; }
+.pill-demo::before { display: none; }
+
+/* ---------- members ---------- */
+.members {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(300px, 1fr);
+  gap: 18px;
+  min-height: 0;
+  overflow-x: auto;
+}
+.member {
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border-top: 8px solid var(--member);
+  padding: 18px;
+  box-shadow: 0 2px 0 var(--line);
+}
+.member-head { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.avatar-wrap { position: relative; width: 84px; height: 84px; flex: none; }
+.ring { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: var(--surface-2); stroke-width: 7; }
+.ring-value { fill: none; stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+.avatar { position: absolute; inset: 0; display: grid; place-items: center; font-size: 42px; }
+.member-name { margin: 0; font-size: 34px; line-height: 1.1; }
+.member-progress { font-size: 22px; color: var(--text-muted); font-weight: 600; }
+
+.tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; }
+.task {
+  width: 100%;
+  min-height: 72px;
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 16px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit; font-size: 26px; font-weight: 600; text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+.task:active { transform: scale(0.98); }
+.task:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.task-icon { font-size: 34px; width: 44px; text-align: center; flex: none; }
+.task-title { flex: 1; }
+.task-check {
+  width: 44px; height: 44px; flex: none; border-radius: 50%;
+  border: 3px solid var(--text-muted);
+  display: grid; place-items: center; font-size: 28px; font-weight: 800;
+}
+.task.done { background: var(--done-bg); border-color: transparent; color: var(--done-text); }
+.task.done .task-title { text-decoration: line-through; text-decoration-thickness: 3px; }
+.task.done .task-check { background: var(--member); border-color: var(--member); color: #fff; }
+
+.empty { align-self: center; justify-self: center; font-size: 34px; color: var(--text-muted); grid-column: 1 / -1; }
+
+/* ---------- announcements ---------- */
+.announcements {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--surface); border-radius: 20px; padding: 12px 20px; font-size: 24px;
+}
+.announcements ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 32px; flex-wrap: wrap; }
+.announce-icon { font-size: 30px; }
+
+.notice:empty { display: none; }
+.notice {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  background: #3a2414; color: #fff; padding: 14px 24px; border-radius: 16px; font-size: 24px;
+}
+
+.display-test {
+  position: fixed; inset: 0; display: grid; place-items: center;
+  background: repeating-linear-gradient(45deg, #ff8a3d 0 60px, #7c5cff 60px 120px, #1fb58f 120px 180px);
+  color: #fff; font-size: 80px; font-weight: 800; z-index: 10;
+}
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1100px) {
+  :root { font-size: 22px; }
+  .members { grid-auto-columns: minmax(280px, 1fr); }
+}
+@media (max-width: 700px) {
+  .app { padding: 14px; }
+  .topbar { flex-wrap: wrap; gap: 12px; }
+  .clock-time { font-size: 72px; }
+  .members { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; }
+  .app { height: auto; min-height: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

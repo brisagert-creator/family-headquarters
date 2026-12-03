@@ -21,7 +21,7 @@ export function totalDurationMs(spec: SynthSpec): number {
  * Generate a bell-like tone sequence as mono float samples in [-1, 1].
  * Throws a ZodError if the spec is invalid (R5.16).
  */
-export function synthesize(input: unknown, sampleRate = 44_100): Float32Array {
+export function synthesize(input: unknown, sampleRate = 44_100): Float32Array<ArrayBuffer> {
   const spec = SynthSpecSchema.parse(input);
   if (!Number.isInteger(sampleRate) || sampleRate < 8000 || sampleRate > 192_000) {
     throw new RangeError('sampleRate must be an integer between 8000 and 192000');

@@ -2,18 +2,26 @@
 
 from __future__ import annotations
 
+import json
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
 from . import __version__
 from .adapters.base import CastAdapter
 from .adapters.simulated import SimulatedAdapter
-from .config import Settings
+from .config import LOOPBACK_HOSTS, Settings
 from .errors import CastError
-from .models import Device, LaunchResult, MessageResult, ReconnectResult, StopResult
+from .models import (
+    MAX_RELAY_BYTES,
+    Device,
+    LaunchResult,
+    MessageResult,
+    ReconnectResult,
+    StopResult,
+)
 from .service import CastService
 
 _STATUS = {
@@ -40,8 +48,19 @@ def build_adapter(settings: Settings) -> CastAdapter:
 def create_app(service: CastService, settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
 
+    bridges: set[WebSocket] = set()
+
+    async def to_bridges(device_id: str, payload: dict[str, Any]) -> None:
+        message = {"type": "receiver", "deviceId": device_id, "payload": payload}
+        for ws in list(bridges):
+            try:
+                await ws.send_json(message)
+            except Exception:  # noqa: BLE001 - a dead bridge must not break the others
+                bridges.discard(ws)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        service.start_events(to_bridges)
         yield
         await service.close()
 
@@ -98,6 +117,54 @@ def create_app(service: CastService, settings: Settings | None = None) -> FastAP
     @app.post("/devices/{device_id}/messages/{msg_type}")
     async def message(device_id: str, msg_type: str) -> MessageResult:
         return await service.send_message(device_id, msg_type)
+
+    @app.websocket("/bridge")
+    async def bridge(ws: WebSocket) -> None:
+        """Relay link for the Family HQ Node server (spec 03 "Receiver data path")."""
+        host = ws.client.host if ws.client else ""
+        if host not in LOOPBACK_HOSTS and host != "testclient" and not settings.cast_allow_lan:
+            await ws.close(code=1008)
+            return
+        await ws.accept()
+        bridges.add(ws)
+        try:
+            while True:
+                raw = await ws.receive_text()
+                if len(raw) > MAX_RELAY_BYTES + 1_000:
+                    await ws.send_json(
+                        {
+                            "type": "error",
+                            "error": {"code": "invalid_input", "message": "Frame too large"},
+                        }
+                    )
+                    continue
+                try:
+                    msg = json.loads(raw)
+                except ValueError:
+                    await ws.send_json(
+                        {
+                            "type": "error",
+                            "error": {"code": "invalid_input", "message": "Malformed JSON"},
+                        }
+                    )
+                    continue
+                if not isinstance(msg, dict) or msg.get("type") != "publish":
+                    await ws.send_json(
+                        {
+                            "type": "error",
+                            "error": {"code": "invalid_input", "message": "Unknown message"},
+                        }
+                    )
+                    continue
+                try:
+                    result = await service.publish(msg.get("payload"))
+                    await ws.send_json({"type": "published", **result})
+                except CastError as e:
+                    await ws.send_json({"type": "error", "error": e.to_dict()})
+        except WebSocketDisconnect:
+            pass
+        finally:
+            bridges.discard(ws)
 
     return app
 

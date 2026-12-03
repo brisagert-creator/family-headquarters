@@ -6,6 +6,7 @@ All hardware access goes through a CastAdapter. Nothing here knows about PyChrom
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -16,7 +17,11 @@ from .errors import CastError
 from .models import (
     ALLOWED_TRANSITIONS,
     DEVICE_ID_RE,
+    EVENT_TYPES,
+    MAX_EVENT_BYTES,
+    MAX_RELAY_BYTES,
     MESSAGE_TYPES,
+    PUBLISH_TYPES,
     Device,
     DeviceState,
     LaunchResult,
@@ -391,5 +396,57 @@ class CastService:
             elif isinstance(value, str | int | bool):
                 dev.capabilities[key] = str(value)[:40]
 
+    # ---- relay (spec 03 "Receiver data path") --------------------------
+    async def publish(self, payload: object) -> dict[str, int]:
+        """Forward a server payload to every device currently running Family HQ."""
+        if not isinstance(payload, dict) or payload.get("type") not in PUBLISH_TYPES:
+            raise CastError("invalid_input", "Unsupported publish payload", retryable=False)
+        if len(json.dumps(payload, separators=(",", ":"))) > MAX_RELAY_BYTES:
+            raise CastError(
+                "invalid_input", "Payload too large for a Cast message", retryable=False
+            )
+        sent = failed = 0
+        for dev in list(self._devices.values()):
+            if not dev.family_hq_running:
+                continue
+            try:
+                await self._call(lambda d=dev: self.adapter.post(d.id, payload), attempts=1)
+                sent += 1
+            except CastError as e:
+                failed += 1
+                dev.last_error = e.message
+        return {"sent": sent, "failed": failed}
+
+    def start_events(self, sink: Callable[[str, dict[str, Any]], Awaitable[None]]) -> None:
+        """Deliver validated receiver events to `sink` on the current event loop.
+
+        The adapter may call back from any thread (PyChromecast uses its own socket thread).
+        """
+        loop = asyncio.get_running_loop()
+
+        def dispatch(device_id: str, data: dict[str, Any]) -> None:
+            if device_id not in self._devices:
+                return
+            if not isinstance(data, dict) or data.get("type") not in EVENT_TYPES:
+                return
+            try:
+                size = len(json.dumps(data, separators=(",", ":")))
+            except (TypeError, ValueError):
+                return
+            if size > MAX_EVENT_BYTES:
+                log.warning("dropped oversized receiver event")
+                return
+            # Only well-known keys pass through; requestId etc. added by the Cast stack are dropped.
+            clean = {
+                k: data[k] for k in ("v", "type", "id", "memberId", "taskId", "done") if k in data
+            }
+            loop.create_task(sink(device_id, clean))
+
+        def listener(device_id: str, data: dict[str, Any]) -> None:
+            loop.call_soon_threadsafe(dispatch, device_id, data)
+
+        self.adapter.set_event_listener(listener)
+
     async def close(self) -> None:
+        self.adapter.set_event_listener(None)
         await self.adapter.close()

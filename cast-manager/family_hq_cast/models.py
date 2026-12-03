@@ -14,8 +14,14 @@ Source = Literal["simulated", "physical"]
 # Opaque device ids: 3-32 chars of [a-z0-9-]. Physical ids are 12 hex chars derived from a hash.
 DEVICE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,31}$")
 
-# The only message types the service will send to a receiver.
+# The only message types the service will send to a receiver and wait for a reply.
 MESSAGE_TYPES = ("ping", "capabilities", "chime-test", "display-test")
+
+# Relay (spec 03 "Receiver data path"): server -> receivers, and receiver -> server.
+PUBLISH_TYPES = frozenset({"snapshot", "chime"})
+EVENT_TYPES = frozenset({"hello", "task.set"})
+MAX_RELAY_BYTES = 60_000  # Cast custom messages are limited to 64 KiB
+MAX_EVENT_BYTES = 4_000
 
 
 class DeviceState(StrEnum):

@@ -44,4 +44,4 @@
 - `npm run check`: typecheck, lint, unit and property tests (no hardware, no browser).
 - `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build`.
 - `npm run test:cast` runs the Cast Manager pytest suite.
-- Never start dev servers from an agent shell; ask the user to run `npm run dev`.
+- Never start long-running servers in a blocking agent shell. For verification, use the managed background-process tool and stop the processes afterwards; otherwise ask the user to run them (`npm run start:cast`, `npm run start:server`, `npm run dev:web`).

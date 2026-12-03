@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@family-hq/shared": "*"
+    "@family-hq/shared": "*",
+    "express": "^5.3.0",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
   }
 }

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..errors import CastError
-from .base import AdapterStatus, DiscoveredDevice
+from .base import AdapterStatus, DiscoveredDevice, EventListener
 
 _DEVICES = (
     ("sim-kitchen", "Simulated Kitchen Display", "Simulated Nest Hub"),
@@ -34,6 +34,8 @@ class SimulatedAdapter:
         self._state: dict[str, _SimState] = {d[0]: _SimState() for d in _DEVICES}
         self._faults: dict[tuple[str, str], list[CastError]] = defaultdict(list)
         self.calls: Counter[str] = Counter()
+        self.posted: list[tuple[str, dict[str, Any]]] = []
+        self._listener: EventListener | None = None
 
     # ---- test controls -------------------------------------------------
     def fail_next(self, device_id: str, op: str, error: CastError, times: int = 1) -> None:
@@ -112,6 +114,20 @@ class SimulatedAdapter:
                 "capabilities": {"screen": {"width": 1024, "height": 600}, "simulated": True},
             }
         return reply
+
+    async def post(self, device_id: str, payload: dict[str, Any]) -> None:
+        st = self._check(device_id, "post")
+        if st.app_id is None:
+            raise CastError("not_running", "Receiver app is not running")
+        self.posted.append((device_id, payload))
+
+    def set_event_listener(self, listener: EventListener | None) -> None:
+        self._listener = listener
+
+    def emit(self, device_id: str, payload: dict[str, Any]) -> None:
+        """Test control: pretend the simulated receiver sent a message."""
+        if self._listener is not None:
+            self._listener(device_id, payload)
 
     async def close(self) -> None:
         return None

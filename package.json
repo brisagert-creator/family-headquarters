@@ -1,31 +1,44 @@
 {
-  "name": "family-headquarters",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Family HQ Community Edition: self-hosted household command center. Don't replace it. Reinvent it.",
-  "type": "module",
-  "engines": {
-    "node": ">=24"
-  },
-  "workspaces": [
-    "packages/*"
-  ],
-  "scripts": {
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint .",
-    "test": "vitest run",
-    "test:cast": "node scripts/venv-python.mjs -m pytest cast-manager",
-    "lint:cast": "node scripts/venv-python.mjs -m ruff check cast-manager",
-    "check": "npm run typecheck && npm run lint && npm test"
-  },
-  "devDependencies": {
-    "@eslint/js": "^9.0.0",
-    "@types/node": "^24.0.0",
-    "eslint": "^9.0.0",
-    "fast-check": "^4.0.0",
-    "tsx": "^4.0.0",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.0.0",
-    "vitest": "^5.1.2"
-  }
+    "name": "family-headquarters",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Family HQ Community Edition: self-hosted household command center. Don't replace it. Reinvent it.",
+    "type": "module",
+    "engines": {
+        "node": ">=24"
+    },
+    "workspaces": [
+        "packages/*"
+    ],
+    "scripts": {
+        "typecheck": "tsc -p tsconfig.json --noEmit",
+        "lint": "eslint .",
+        "test": "vitest run",
+        "test:cast": "node scripts/venv-python.mjs -m pytest cast-manager",
+        "lint:cast": "node scripts/venv-python.mjs -m ruff check cast-manager",
+        "check": "npm run typecheck && npm run lint && npm test && node scripts/poc-guard.mjs",
+        "build": "npm run build:web && npm run build:receiver",
+        "build:web": "vite build packages/web",
+        "build:receiver": "vite build packages/web --mode receiver",
+        "dev:web": "vite packages/web",
+        "start:server": "tsx packages/server/src/main.ts",
+        "start:cast": "node scripts/venv-python.mjs -m family_hq_cast",
+        "guard:poc": "node scripts/poc-guard.mjs"
+    },
+    "devDependencies": {
+        "@eslint/js": "^9.0.0",
+        "@types/express": "^5.0.6",
+        "@types/node": "^24.0.0",
+        "@types/react": "^19.3.3",
+        "@types/react-dom": "^19.3.0",
+        "@types/ws": "^8.18.2",
+        "@vitejs/plugin-react": "^6.3.1",
+        "eslint": "^9.0.0",
+        "fast-check": "^4.0.0",
+        "tsx": "^4.0.0",
+        "typescript": "^5.9.3",
+        "typescript-eslint": "^8.0.0",
+        "vite": "^8.4.1",
+        "vitest": "^5.1.2"
+    }
 }

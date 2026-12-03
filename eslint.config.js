@@ -5,6 +5,8 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      '**/dist-receiver/**',
+      'hardware-poc/**',
       '**/node_modules/**',
       '**/coverage/**',
       'cast-manager/**',

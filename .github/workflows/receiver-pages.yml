@@ -1,10 +1,12 @@
-name: Deploy receiver bootstrap to GitHub Pages
+name: Deploy Cast receiver to GitHub Pages
 
 on:
   push:
     branches: [main]
     paths:
-      - 'packages/web/receiver-bootstrap/**'
+      - 'packages/web/**'
+      - 'packages/shared/**'
+      - 'package-lock.json'
       - '.github/workflows/receiver-pages.yml'
   workflow_dispatch:
 
@@ -36,9 +38,16 @@ jobs:
           git remote add origin "$REPO_URL"
           git fetch --depth=1 origin "$BRANCH"
           git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build:receiver
+      # The Cast Console points at the site root, so the receiver page becomes index.html.
+      - run: mv packages/web/dist-receiver/receiver.html packages/web/dist-receiver/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: packages/web/receiver-bootstrap
+          path: packages/web/dist-receiver
       - id: deployment
         uses: actions/deploy-pages@v4

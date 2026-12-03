@@ -11,6 +11,7 @@ dependencies = [
   "pychromecast>=14.1,<15",
   "fastapi>=0.115",
   "uvicorn>=0.30",
+  "websockets>=12",  # uvicorn needs it for the /bridge WebSocket
   "pydantic>=2.7",
   "pydantic-settings>=2.3",
 ]

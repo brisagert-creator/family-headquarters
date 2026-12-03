@@ -233,3 +233,4 @@ data/
 coverage/
 .vite/
 cast-manager/.venv/
+dist-receiver/

@@ -31,6 +31,13 @@ _None triggered yet._
 
 3. **Touch never reached the receiver's button (2026-12-02, Nest Hub Max).** Problem: the owner tapped the test button and its counter stayed at 0. Action, step by step: (a) read the counter over the Cast custom channel to confirm 0 taps independently of what the screen showed; (b) added `touchScreenOptimizedApp: true` per Google's smart-display guide, which by itself did not fix it; (c) added per-event counters, which showed touches reaching the document (17, then 28) but not the button; (d) added a hit test and last-touch target, which reported `touch-controls` as the top element at the button's center and as the target of a touch inside the button. Outcome: identified the Cast framework's `<touch-controls>` overlay as the cause; hidden with CSS in receiver v4. Observed after deploying v4: the hit test reports `button#tap` as the top element, and the owner's taps registered (4 taps; pointerdown, touchstart, and click each counted 4), read back from the device over the Cast channel. Files: `packages/web/receiver-bootstrap/index.html`.
 
+## Spec-driven design decisions
+1. **Receiver data path (2026-12-02).** Problem: the receiver is served over HTTPS (GitHub Pages) and so cannot reach a plain-HTTP server on the LAN; a Nest Hub cannot trust a private CA. Capability: spec design section with an options table (public tunnel, real domain + public cert, relay over the Cast channel). Decision: relay over the Cast connection the Cast Manager already holds. Outcome: no internet exposure of household data, no certificates, and the Cast Manager stays the only hardware boundary. Limitation recorded in the spec: LAN-trust model until pairing/HMAC (spec 04). Files: `.kiro/specs/03-google-cast-integration/design.md`.
+
+## Defects found by local smoke runs (not by unit tests)
+1. **Cast Manager `/bridge` WebSocket unusable under uvicorn.** The relay tests passed because FastAPI's TestClient does not use uvicorn. Running the real processes showed `No supported WebSocket library detected` and the server's bridge stayed `disconnected`. Fix: `websockets` added to `cast-manager/pyproject.toml`. After the fix the server reported `bridge: connected`.
+2. **"Demo" label lost after a failed first start.** The first server start failed on a busy port after it had already seeded the demo data; the second start saw a non-empty database and reported `demo: false`. Fix: the seed now persists a `demo_seeded` setting, with a regression test in `packages/server/src/household/service.test.ts`.
+
 ## MCP-assisted hardware interaction
 _None yet._
 

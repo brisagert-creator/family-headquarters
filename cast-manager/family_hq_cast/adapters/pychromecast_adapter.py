@@ -12,6 +12,7 @@ import asyncio
 import hashlib
 import logging
 import threading
+from collections.abc import Callable
 from typing import Any
 
 import pychromecast
@@ -19,7 +20,8 @@ import zeroconf
 from pychromecast.controllers import BaseController
 
 from ..errors import CastError
-from .base import AdapterStatus, DiscoveredDevice
+from ..models import EVENT_TYPES
+from .base import AdapterStatus, DiscoveredDevice, EventListener
 
 log = logging.getLogger("family_hq_cast.pychromecast")
 
@@ -28,14 +30,24 @@ _CONNECT_TIMEOUT = 8.0
 
 
 class _ReplyController(BaseController):
-    """Custom-namespace controller that captures the receiver's latest reply."""
+    """Family HQ namespace controller.
 
-    def __init__(self) -> None:
+    Messages whose type is in EVENT_TYPES are receiver-originated events and go to the event
+    listener. Everything else is treated as the reply to the pending request().
+    Runs on PyChromecast's socket thread.
+    """
+
+    def __init__(self, device_id: str, emit: Callable[[str, dict[str, Any]], None]) -> None:
         super().__init__(NAMESPACE)
+        self._device_id = device_id
+        self._emit = emit
         self._event = threading.Event()
         self._reply: dict[str, Any] | None = None
 
     def receive_message(self, _message: Any, data: dict) -> bool:
+        if isinstance(data, dict) and data.get("type") in EVENT_TYPES:
+            self._emit(self._device_id, data)
+            return True
         self._reply = data if isinstance(data, dict) else None
         self._event.set()
         return True
@@ -73,6 +85,7 @@ class PyChromecastAdapter:
         self._casts: dict[str, Any] = {}  # device id -> Chromecast
         self._controllers: dict[str, _ReplyController] = {}
         self._watchers: dict[str, _LaunchWatcher] = {}
+        self._listener: EventListener | None = None
 
     def _zc(self) -> zeroconf.Zeroconf:
         if self._zconf is None:
@@ -129,8 +142,21 @@ class PyChromecastAdapter:
             watcher = _LaunchWatcher()
             cast.register_launch_error_listener(watcher)
             self._watchers[device_id] = watcher
+            # Register the namespace controller up front so receiver events (hello, task.set)
+            # arrive even before we send anything.
+            ctrl = _ReplyController(device_id, self._emit)
+            cast.register_handler(ctrl)
+            self._controllers[device_id] = ctrl
             self._casts[device_id] = cast
         return cast
+
+    def _emit(self, device_id: str, data: dict[str, Any]) -> None:
+        listener = self._listener
+        if listener is not None:
+            listener(device_id, data)
+
+    def set_event_listener(self, listener: EventListener | None) -> None:
+        self._listener = listener
 
     async def connect(self, device_id: str) -> None:
         def work() -> None:
@@ -190,15 +216,18 @@ class PyChromecastAdapter:
         self, device_id: str, payload: dict[str, Any], timeout: float
     ) -> dict[str, Any] | None:
         def work() -> dict[str, Any] | None:
-            cast = self._cast(device_id)
-            ctrl = self._controllers.get(device_id)
-            if ctrl is None:
-                ctrl = _ReplyController()
-                cast.register_handler(ctrl)
-                self._controllers[device_id] = ctrl
-            return ctrl.request(payload, timeout)
+            self._cast(device_id)
+            return self._controllers[device_id].request(payload, timeout)
 
         return await self._run(work, "send_message")
+
+    async def post(self, device_id: str, payload: dict[str, Any]) -> None:
+        def work() -> None:
+            self._cast(device_id)
+            # Non-blocking; raises UnsupportedNamespace if our receiver is not the running app.
+            self._controllers[device_id].send_message(payload)
+
+        await self._run(work, "post")
 
     async def close(self) -> None:
         def work() -> None:
@@ -223,6 +252,8 @@ class PyChromecastAdapter:
         except Exception as e:  # noqa: BLE001
             name = type(e).__name__
             # PyChromecast raises ChromecastConnectionError / RequestTimeout / etc.
+            if name in ("UnsupportedNamespace", "ControllerNotRegistered"):
+                raise CastError("not_running", f"{op}: Family HQ receiver is not running") from None
             if "Timeout" in name:
                 raise CastError("timeout", f"{op} timed out") from None
             if "Connection" in name or isinstance(e, OSError):
