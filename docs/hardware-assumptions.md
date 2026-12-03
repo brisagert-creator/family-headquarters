@@ -5,7 +5,7 @@ Status values: `unverified`, `verified (date, device, operator)`, `refuted`. Not
 | ID | Assumption | Status | How to verify |
 |---|---|---|---|
 | A1 | A Nest Hub loads a custom Cast receiver when launched by PyChromecast `start_app` with our app ID | verified 2026-12-02 (physical, Google Nest Hub Max, operator: project owner): PyChromecast launch accepted, state app_running with a session id; custom namespace ping and capabilities round trips acknowledged by the receiver | Run hardware smoke test on a registered device |
-| A2 | Touch events reach the receiver page and work with our 56/72 px targets | unverified | Tap tasks on the device |
+| A2 | Touch events reach the receiver page and work with our 56/72 px targets | verified 2026-12-02 (physical, Google Nest Hub Max, operator: project owner): with receiver v4, 4 taps registered on the button (pointerdown, touchstart, click each 4), read back over the Cast channel. Required hiding the framework touch-controls overlay | Tap tasks on the device |
 | A3 | Web Audio can play on the receiver without a user gesture | unverified | `test_chime`, then a human listens |
 | A4 | PyChromecast and its dependencies install on this machine's Python (3.14.8 installed; 3.12/3.13 targeted) | partly verified 2026-12-02: PyChromecast 14.1.1, zeroconf 0.154.0, protobuf 7.36.2 install and import on Python 3.14.8 (Windows). discovery and connection also work on 3.14.8 (see A6); supported target stays 3.12/3.13 until more is verified | `pip install` in venv |
 | A5 | The user has a Cast Developer Console account, a registered test device serial, and an HTTPS URL for the receiver | unverified, needs user | See below |
@@ -30,5 +30,5 @@ Until A1-A3 are verified, all Cast behavior is exercised only against the simula
 
 ## First successful launch (2026-12-02, Google Nest Hub Max)
 - Sequence: reboot fixed NOT_FOUND; launch then returned CANCELLED while the owner's separate private Cast app could be active; after the owner stopped that app and its server, the launch was accepted. This is consistent with a competing launch causing CANCELLED, but that cause is not proven.
-- Receiver reported: screen 1280x800, touch "reported" (navigator.maxTouchPoints > 0), audio "api-present", taps 0. These are what the page observes about itself. Touch input (A2) is not verified until taps are counted on the device; audio output (A3) is not verified until a person hears it.
+- Receiver reported: screen 1280x800, touch "reported" (navigator.maxTouchPoints > 0), audio "api-present", taps 0. These are what the page observes about itself. Touch input (A2) was later verified with receiver v4 (see table); audio output (A3) is not verified until a person hears it.
 - The Nest Hub Max viewport is 1280x800, not the 1024x600 assumed in quality.md (that is the smaller Nest Hub). Both must be supported.
