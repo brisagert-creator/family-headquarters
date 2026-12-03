@@ -21,6 +21,7 @@
     "packages/*/src/**/*.ts",
     "packages/*/src/**/*.tsx",
     "packages/web/vite.config.ts",
+    "mcp-server/src/**/*.ts",
     "scripts/**/*.ts",
     "vitest.config.ts"
   ]

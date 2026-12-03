@@ -1,0 +1,12 @@
+{
+  "name": "@family-hq/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hardware Diagnostics MCP server. Calls the Cast Manager HTTP API only.",
+  "dependencies": {
+    "@family-hq/shared": "*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

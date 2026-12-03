@@ -15,8 +15,8 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
-        '/ws': { target: 'ws://127.0.0.1:8080', ws: true },
-        '/api': 'http://127.0.0.1:8080',
+        '/ws': { target: 'ws://127.0.0.1:18080', ws: true },
+        '/api': 'http://127.0.0.1:18080',
       },
     },
   };

@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     cast_mode: Literal["development", "published"] = "development"
     cast_app_id: str | None = Field(default=None, max_length=64)
     receiver_url: str | None = Field(default=None, max_length=300)
-    cast_manager_url: str = "http://127.0.0.1:8765"
+    cast_manager_url: str = "http://127.0.0.1:18765"
     cast_allow_lan: bool = False
     cast_op_timeout: float = Field(default=10.0, gt=0, le=60)
     cast_discovery_timeout: float = Field(default=6.0, gt=0, le=30)
@@ -56,7 +56,7 @@ class Settings(BaseSettings):
 
     @property
     def bind_port(self) -> int:
-        return urlparse(self.cast_manager_url).port or 8765
+        return urlparse(self.cast_manager_url).port or 18765
 
     def check_bind(self) -> None:
         """Refuse non-loopback binding unless explicitly allowed (privacy steering)."""

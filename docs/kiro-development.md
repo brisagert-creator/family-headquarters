@@ -44,6 +44,17 @@ _None triggered yet._
 ## Spec-driven design decisions
 1. **Receiver data path (2026-12-02).** Problem: the receiver is served over HTTPS (GitHub Pages) and so cannot reach a plain-HTTP server on the LAN; a Nest Hub cannot trust a private CA. Capability: spec design section with an options table (public tunnel, real domain + public cert, relay over the Cast channel). Decision: relay over the Cast connection the Cast Manager already holds. Outcome: no internet exposure of household data, no certificates, and the Cast Manager stays the only hardware boundary. Limitation recorded in the spec: LAN-trust model until pairing/HMAC (spec 04). Files: `.kiro/specs/03-google-cast-integration/design.md`.
 
+## Property test that caught a real gap: MCP health pass-through (2026-12-02)
+- Problem: `get_application_health` spread every field of the Cast Manager's `/health` reply into its output. The real Cast Manager does not send the app id today, so nothing leaked, but any future field would have passed straight through to Kiro.
+- Capability: property P8.3 ("no tool output contains addresses, UUIDs, or other app ids") run against a fake backend that deliberately includes an `app_id`, a host, and a UUID.
+- Observed: the first run failed on `get_application_health` with `"app_id":"SECRETID"` in the output. All other tools passed.
+- Fix: allow-listed health fields in the tool, and `app_id` added to the redaction drop-list. `npm run check`: 101 passing afterwards.
+- Files: `mcp-server/src/tools.ts`, `mcp-server/src/redact.ts`, `mcp-server/src/tools.property.test.ts`.
+
+## MCP server protocol check (2026-12-02)
+- Started over stdio with the SDK's own client against the running services: 9 tools listed (4 annotated as changing hardware); `get_application_health` returned live server and Cast Manager health; `launch_family_hq` with `deviceId: "ALL"` was rejected by input validation (MCP error -32602) before reaching the backend.
+- Kiro's permission rules deny the agent writing `.kiro/settings/`, so the Kiro MCP config is provided as `mcp-server/kiro-mcp.example.json` for the owner to copy. Use from Kiro is recorded below only once it happens.
+
 ## Defects found by local smoke runs (not by unit tests)
 1. **Cast Manager `/bridge` WebSocket unusable under uvicorn.** The relay tests passed because FastAPI's TestClient does not use uvicorn. Running the real processes showed `No supported WebSocket library detected` and the server's bridge stayed `disconnected`. Fix: `websockets` added to `cast-manager/pyproject.toml`. After the fix the server reported `bridge: connected`.
 2. **"Demo" label lost after a failed first start.** The first server start failed on a busy port after it had already seeded the demo data; the second start saw a non-empty database and reported `demo: false`. Fix: the seed now persists a `demo_seeded` setting, with a regression test in `packages/server/src/household/service.test.ts`.

@@ -12,12 +12,13 @@ const bool = z
 export const ConfigSchema = z
   .object({
     FHQ_HOST: z.string().min(1).default('127.0.0.1'),
-    FHQ_PORT: z.coerce.number().int().min(1).max(65535).default(8080),
+    // 18080 rather than 8080: 8080 is commonly taken (it was on the dev machine).
+    FHQ_PORT: z.coerce.number().int().min(1).max(65535).default(18080),
     FHQ_ALLOW_LAN: bool.default(false),
     FHQ_DB_PATH: z.string().min(1).default('./data/family-hq.sqlite'),
     FHQ_TIMEZONE: TimeZoneSchema.default('UTC'),
     FHQ_HOUSEHOLD_NAME: z.string().min(1).max(60).default('The Demo Household'),
-    FHQ_CAST_MANAGER_URL: z.url().default('http://127.0.0.1:8765'),
+    FHQ_CAST_MANAGER_URL: z.url().default('http://127.0.0.1:18765'),
     FHQ_CAST_BRIDGE: bool.default(true),
     FHQ_WEB_DIST: z.string().default('./packages/web/dist'),
   })
