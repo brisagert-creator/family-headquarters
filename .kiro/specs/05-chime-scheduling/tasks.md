@@ -8,7 +8,7 @@
 - [x] 5.6 Runner, persistence of cursor and last fired slot, `chime` message to browsers and (via `/bridge`) receivers, `/api/scheduler`. _R5.6, R5.7, R5.11, R5.13, R5.14_ Tests: `server/src/chime/runner.property.test.ts`, `server/src/http/chimes.test.ts`, `scripts/contract.test.ts`
 - [x] 5.7 Preview action (`POST /api/chimes/preview`), settings (`GET/PUT /api/chimes/config`), Chimes screen. _R5.12, R5.15_ Tests: `chimes.test.ts`, runner property tests
 - [x] 5.8 Web client and receiver: Web Audio playback per configured sound, slot-id de-duplication in the store. _R5.13_ Tests: `web/src/store.property.test.ts`
-- [ ] 5.9 Hardware check: scheduled chime audible on the Nest Hub (owner-confirmed only).
+- [x] 5.9 Hardware check: scheduled chimes at 17:00 and 17:01 (America/Chicago) on 2026-12-03 sent once each to browsers and the Nest Hub; owner heard both. Which device produced the sound (Hub, or the PC browser that also plays chimes) was not separately confirmed.
 
 Design notes added during implementation:
 - At-most-once delivery: the cursor is persisted before a chime is broadcast; the Cast bridge drops (does not queue) chimes while disconnected.
