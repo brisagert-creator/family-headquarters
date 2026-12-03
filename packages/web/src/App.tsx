@@ -11,11 +11,11 @@ interface AppProps {
   kiosk?: boolean;
   /** Shows the "Displays" button (browser mode with a server). */
   onOpenDisplays?: () => void;
-  /** Shows the "Chimes" button (browser mode with a server). */
-  onOpenChimes?: () => void;
+  /** Shows the "Settings" button (browser mode with a server). */
+  onOpenSettings?: () => void;
 }
 
-export function App({ transport, kiosk = false, onOpenDisplays, onOpenChimes }: AppProps) {
+export function App({ transport, kiosk = false, onOpenDisplays, onOpenSettings }: AppProps) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
   useEffect(() => {
@@ -69,9 +69,9 @@ export function App({ transport, kiosk = false, onOpenDisplays, onOpenChimes }: 
         <div className="topbar-status">
           {snap?.demo && <span className="pill pill-demo">Demo</span>}
           <ConnectionPill connection={state.connection} />
-          {onOpenChimes && (
-            <button type="button" className="btn btn-displays" onClick={onOpenChimes}>
-              <span aria-hidden="true">🔔</span> Chimes
+          {onOpenSettings && (
+            <button type="button" className="btn btn-displays" onClick={onOpenSettings}>
+              <span aria-hidden="true">⚙️</span> Settings
             </button>
           )}
           {onOpenDisplays && (

@@ -96,7 +96,13 @@ describe('admin routes', () => {
   it('setup from an onboarding suggestion replaces the demo household', async () => {
     const { call, service } = await signedIn();
     if (!starter) throw new Error('no starter pack');
-    const members = suggestHousehold('school-age', starter).map(({ audience: _a, ...m }) => m);
+    const members = suggestHousehold('school-age', starter).map((m) => ({
+      displayName: m.displayName,
+      avatar: m.avatar,
+      color: m.color,
+      role: m.role,
+      templateKeys: m.templateKeys,
+    }));
     const r = await call('POST', '/api/admin/setup', { householdName: 'The Test Family', members });
     expect(r.status).toBe(200);
     const snap = service.snapshot();

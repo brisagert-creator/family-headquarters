@@ -8,6 +8,7 @@ import {
   discoverDevices,
   explain,
   listDevices,
+  setDeviceKeepOn,
 } from './api';
 
 type Feedback = { kind: 'ok' | 'error' | 'info'; text: string };
@@ -61,6 +62,21 @@ export function DevicesScreen({ onBack }: { onBack: () => void }) {
   }, [search]);
 
   const replace = (d: Device) => setDevices((list) => list?.map((x) => (x.id === d.id ? d : x)) ?? [d]);
+
+  const setKeepOn = async (d: Device, on: boolean) => {
+    replace({ ...d, keep_on: on });
+    try {
+      await setDeviceKeepOn(d.id, on);
+      setFeedback((f) => ({
+        ...f,
+        [d.id]: { kind: 'ok', text: on ? 'Family HQ will come back if the display drops it.' : 'Keep-on is off for this display.' },
+      }));
+      replace(await deviceStatus(d.id));
+    } catch (e) {
+      replace({ ...d, keep_on: !on });
+      setFeedback((f) => ({ ...f, [d.id]: { kind: 'error', text: failureText(e) } }));
+    }
+  };
 
   const run = async (d: Device, action: DeviceAction) => {
     setBusy((b) => ({ ...b, [d.id]: action }));
@@ -181,6 +197,20 @@ export function DevicesScreen({ onBack }: { onBack: () => void }) {
                     Test audio
                   </button>
                 </div>
+                <label className="switch-row keep-on">
+                  <span>
+                    <strong>Keep Family HQ on this display</strong>
+                    <br />
+                    <span className="muted">Relaunch within a minute when the display goes back to its home screen. Never interrupts another app.</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    className="switch"
+                    checked={d.keep_on}
+                    disabled={!!action}
+                    onChange={(e) => void setKeepOn(d, e.target.checked)}
+                  />
+                </label>
               </div>
 
               {fb && (

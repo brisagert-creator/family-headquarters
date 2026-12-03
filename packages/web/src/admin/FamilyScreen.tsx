@@ -1,0 +1,281 @@
+import {
+  AVATAR_KEYS,
+  type Member,
+  PROFILE_COLORS,
+  type Recurrence,
+  type Routine,
+  TEMPLATE_CATEGORIES,
+  type TemplatePack,
+} from '@family-hq/shared';
+import { useCallback, useEffect, useState } from 'react';
+import { avatar, taskIcon } from '../icons';
+import { api, ApiError } from './api';
+import { mergePacks } from './Onboarding';
+
+interface HouseholdView {
+  householdName: string;
+  demo: boolean;
+  members: Member[];
+  routines: Routine[];
+  announcements: { id: string; body: string }[];
+}
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function describe(r: Recurrence): string {
+  switch (r.kind) {
+    case 'daily':
+      return 'Every day';
+    case 'weekdays':
+      return 'School days';
+    case 'weekends':
+      return 'Weekends';
+    case 'weekly':
+      return [...r.days].sort().map((d) => DAYS[d]).join(', ');
+    case 'once':
+      return `On ${r.date}`;
+  }
+}
+
+export function FamilyScreen({ onBack }: { onBack: () => void }) {
+  const [view, setView] = useState<HouseholdView | null>(null);
+  const [pack, setPack] = useState<TemplatePack | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    api<HouseholdView>('GET', '/api/admin/household')
+      .then(setView)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load the family.'));
+  }, []);
+
+  useEffect(() => {
+    load();
+    api<{ packs: TemplatePack[] }>('GET', '/api/templates')
+      .then((r) => setPack(mergePacks(r.packs)))
+      .catch(() => undefined);
+  }, [load]);
+
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    setError(null);
+    try {
+      await fn();
+      setNotice(ok);
+      load();
+    } catch (e) {
+      setNotice(null);
+      setError(e instanceof ApiError ? e.message : 'Something went wrong.');
+    }
+  };
+
+  return (
+    <div className="devices-screen">
+      <header className="devices-head">
+        <button type="button" className="btn btn-ghost" onClick={onBack}>
+          ← Settings
+        </button>
+        <div className="devices-title">
+          <h1>Family</h1>
+          <p>Changes show on every dashboard right away.</p>
+        </div>
+      </header>
+
+      {error && (
+        <div className="callout callout-error" role="alert">
+          {error}
+        </div>
+      )}
+      {notice && !error && (
+        <div className="callout callout-ok" role="status">
+          {notice}
+        </div>
+      )}
+      {view === null && !error && <div className="callout">Loading…</div>}
+
+      {view && (
+        <>
+          <HouseholdName name={view.householdName} onSave={(n) => void run(() => api('PUT', '/api/admin/household-name', { householdName: n }), 'Name saved.')} />
+
+          <div className="family-grid">
+            {view.members.map((m) => (
+              <MemberPanel
+                key={m.id}
+                member={m}
+                routines={view.routines.filter((r) => r.memberId === m.id)}
+                pack={pack}
+                onAddRoutine={(key) => void run(() => api('POST', `/api/admin/members/${m.id}/routines`, { templateKey: key }), 'Routine added.')}
+                onRemoveRoutine={(id) => void run(() => api('DELETE', `/api/admin/routines/${id}`), 'Routine removed.')}
+                onRemove={() => {
+                  if (confirm(`Remove ${m.displayName} and their routines?`)) void run(() => api('DELETE', `/api/admin/members/${m.id}`), `${m.displayName} removed.`);
+                }}
+              />
+            ))}
+            <AddMember count={view.members.length} onAdd={(m) => void run(() => api('POST', '/api/admin/members', m), `${m.displayName} added.`)} />
+          </div>
+
+          <Announcements
+            items={view.announcements}
+            onAdd={(body) => void run(() => api('POST', '/api/admin/announcements', { body }), 'Announcement posted.')}
+            onRemove={(id) => void run(() => api('DELETE', `/api/admin/announcements/${id}`), 'Announcement removed.')}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+function HouseholdName({ name, onSave }: { name: string; onSave: (n: string) => void }) {
+  const [value, setValue] = useState(name);
+  useEffect(() => setValue(name), [name]);
+  return (
+    <section className="device-card name-row">
+      <label className="field grow">
+        Household name
+        <input type="text" maxLength={60} value={value} onChange={(e) => setValue(e.target.value)} />
+      </label>
+      <button type="button" className="btn" disabled={!value.trim() || value === name} onClick={() => onSave(value.trim())}>
+        Save
+      </button>
+    </section>
+  );
+}
+
+function MemberPanel({
+  member,
+  routines,
+  pack,
+  onAddRoutine,
+  onRemoveRoutine,
+  onRemove,
+}: {
+  member: Member;
+  routines: Routine[];
+  pack: TemplatePack | null;
+  onAddRoutine: (key: string) => void;
+  onRemoveRoutine: (id: string) => void;
+  onRemove: () => void;
+}) {
+  const [category, setCategory] = useState<string>('');
+  const options = pack?.routines.filter((t) => !category || t.category === category) ?? [];
+  return (
+    <section className="device-card member-panel" style={{ ['--member' as string]: member.color }}>
+      <div className="person-top">
+        <span className="person-avatar" aria-hidden="true">
+          {avatar(member.avatar)}
+        </span>
+        <div className="grow">
+          <h2 className="card-title">{member.displayName}</h2>
+          <span className="muted">{member.role === 'parent' ? 'Parent / adult' : member.role === 'child' ? 'Child' : 'Guest'}</span>
+        </div>
+      </div>
+
+      {routines.length === 0 ? (
+        <p className="muted">No routines yet.</p>
+      ) : (
+        <ul className="routine-list">
+          {routines.map((r) => (
+            <li key={r.id}>
+              <div className="grow">
+                <strong>{r.name}</strong> <span className="muted">· {describe(r.recurrence)}</span>
+                <div className="muted">{r.tasks.map((t) => `${taskIcon(t.icon)} ${t.title}`).join('  ')}</div>
+              </div>
+              <button type="button" className="icon-btn" aria-label={`Remove ${r.name} from ${member.displayName}`} onClick={() => onRemoveRoutine(r.id)}>
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="add-routine">
+        <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">All categories</option>
+          {TEMPLATE_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c.replace('-', ' ')}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={`Add a routine for ${member.displayName}`}
+          value=""
+          onChange={(e) => e.target.value && onAddRoutine(e.target.value)}
+        >
+          <option value="">＋ Add a routine…</option>
+          {options.map((t) => (
+            <option key={t.key} value={t.key}>
+              {t.name} ({t.category.replace('-', ' ')}, {describe(t.recurrence)})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <button type="button" className="btn btn-ghost danger" onClick={onRemove}>
+        Remove {member.displayName}
+      </button>
+    </section>
+  );
+}
+
+function AddMember({ count, onAdd }: { count: number; onAdd: (m: Omit<Member, 'id'>) => void }) {
+  const [name, setName] = useState('');
+  const [role, setRole] = useState<Member['role']>('child');
+  return (
+    <section className="device-card add-member">
+      <h2 className="card-title">Add a person</h2>
+      <label className="field">
+        Name
+        <input type="text" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <fieldset className="choice-group">
+        <legend>Role</legend>
+        {(['child', 'parent', 'guest'] as const).map((r) => (
+          <label key={r} className={`choice${role === r ? ' selected' : ''}`}>
+            <input type="radio" name="new-role" checked={role === r} onChange={() => setRole(r)} />
+            {r === 'parent' ? 'Parent / adult' : r === 'child' ? 'Child' : 'Guest'}
+          </label>
+        ))}
+      </fieldset>
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={!name.trim()}
+        onClick={() => {
+          onAdd({
+            displayName: name.trim(),
+            role,
+            avatar: AVATAR_KEYS[(count * 3 + 2) % AVATAR_KEYS.length] ?? 'owl',
+            color: PROFILE_COLORS[count % PROFILE_COLORS.length] ?? '#7c5cff',
+          });
+          setName('');
+        }}
+      >
+        Add
+      </button>
+    </section>
+  );
+}
+
+function Announcements({ items, onAdd, onRemove }: { items: { id: string; body: string }[]; onAdd: (b: string) => void; onRemove: (id: string) => void }) {
+  const [text, setText] = useState('');
+  return (
+    <section className="device-card announcements-admin">
+      <h2 className="card-title">📣 Announcements</h2>
+      <ul className="routine-list">
+        {items.map((a) => (
+          <li key={a.id}>
+            <span className="grow">{a.body}</span>
+            <button type="button" className="icon-btn" aria-label={`Remove announcement: ${a.body}`} onClick={() => onRemove(a.id)}>
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="add-time">
+        <input type="text" maxLength={500} placeholder="e.g. Pizza night on Friday!" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && text.trim() && (onAdd(text.trim()), setText(''))} />
+        <button type="button" className="btn" disabled={!text.trim()} onClick={() => (onAdd(text.trim()), setText(''))}>
+          Post
+        </button>
+      </div>
+    </section>
+  );
+}
