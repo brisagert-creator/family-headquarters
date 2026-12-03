@@ -19,7 +19,7 @@
   <main>
     <div>
       <h1>Family HQ</h1>
-      <span class="badge">Receiver bootstrap v2: no household data</span>
+      <span class="badge">Receiver bootstrap v3: no household data</span>
       <div id="clock" aria-live="off">--:--</div>
       <div id="status">Starting...</div>
       <div id="caps"></div>
@@ -36,7 +36,7 @@
       var tapEl = document.getElementById('tap');
       var clockEl = document.getElementById('clock');
       // Bump on every change so the sender can tell which version the device actually loaded.
-      var RECEIVER_VERSION = 2;
+      var RECEIVER_VERSION = 3;
       var taps = 0;
       // Counted per event type so we can see which input events reach the page on the device.
       var events = { pointerdown: 0, touchstart: 0, click: 0, documentPointerdown: 0 };
@@ -51,7 +51,9 @@
           audio: typeof (window.AudioContext || window.webkitAudioContext) === 'function' ? 'api-present' : 'unavailable',
           touchScreenOptimizedApp: uiConfigApplied,
           taps: taps,
-          events: events
+          events: events,
+          lastTouch: lastTouch,
+          button: buttonHitTest()
         };
       }
 
@@ -75,7 +77,27 @@
       tapEl.addEventListener('touchstart', function () { events.touchstart += 1; }, { passive: true });
       tapEl.addEventListener('click', function () { events.click += 1; });
       // Any touch anywhere on the page: tells us whether input reaches the page at all.
-      document.addEventListener('pointerdown', function () { events.documentPointerdown += 1; }, true);
+      // Records what each touch actually hits, to detect an overlay covering the button.
+      var lastTouch = null;
+      document.addEventListener('pointerdown', function (ev) {
+        events.documentPointerdown += 1;
+        var t = ev.target || {};
+        lastTouch = {
+          x: Math.round(ev.clientX), y: Math.round(ev.clientY),
+          tag: String(t.tagName || '').toLowerCase().slice(0, 24),
+          id: String(t.id || '').slice(0, 24),
+          cls: String(typeof t.className === 'string' ? t.className : '').slice(0, 40),
+          pointerType: String(ev.pointerType || '').slice(0, 12)
+        };
+      }, true);
+      function buttonHitTest() {
+        var r = tapEl.getBoundingClientRect();
+        var el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return {
+          rect: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
+          topElementAtCenter: el ? (String(el.tagName).toLowerCase() + (el.id ? '#' + el.id : '')).slice(0, 40) : null
+        };
+      }
       showCaps();
       window.addEventListener('resize', showCaps);
 
