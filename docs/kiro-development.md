@@ -31,6 +31,12 @@ _None triggered yet._
 
 3. **Touch never reached the receiver's button (2026-12-02, Nest Hub Max).** Problem: the owner tapped the test button and its counter stayed at 0. Action, step by step: (a) read the counter over the Cast custom channel to confirm 0 taps independently of what the screen showed; (b) added `touchScreenOptimizedApp: true` per Google's smart-display guide, which by itself did not fix it; (c) added per-event counters, which showed touches reaching the document (17, then 28) but not the button; (d) added a hit test and last-touch target, which reported `touch-controls` as the top element at the button's center and as the target of a touch inside the button. Outcome: identified the Cast framework's `<touch-controls>` overlay as the cause; hidden with CSS in receiver v4. Observed after deploying v4: the hit test reports `button#tap` as the top element, and the owner's taps registered (4 taps; pointerdown, touchstart, and click each counted 4), read back from the device over the Cast channel. Files: `packages/web/receiver-bootstrap/index.html`.
 
+## Hardware milestone: interactive dashboard on a Nest Hub Max (2026-12-02)
+- Setup: Cast Manager (PyChromecast adapter) on 127.0.0.1:18765 and the Node server on 127.0.0.1:18080 on the dev PC; receiver v5 served from GitHub Pages; fictional demo household.
+- Observed by the owner: the Hub showed the member cards, and tasks could be tapped and untapped.
+- Verified independently: the server's `/api/snapshot` afterwards listed 5 completed tasks (revision 18), so touch events traveled Hub -> Cast channel -> Cast Manager -> /bridge -> server -> SQLite.
+- Server -> Hub direction: a task set through the server's browser WebSocket (`t-morgan-dishes`) returned `ok: true`, and the owner confirmed it appeared as done on the Hub without touching it. Both directions work live.
+
 ## Spec-driven design decisions
 1. **Receiver data path (2026-12-02).** Problem: the receiver is served over HTTPS (GitHub Pages) and so cannot reach a plain-HTTP server on the LAN; a Nest Hub cannot trust a private CA. Capability: spec design section with an options table (public tunnel, real domain + public cert, relay over the Cast channel). Decision: relay over the Cast connection the Cast Manager already holds. Outcome: no internet exposure of household data, no certificates, and the Cast Manager stays the only hardware boundary. Limitation recorded in the spec: LAN-trust model until pairing/HMAC (spec 04). Files: `.kiro/specs/03-google-cast-integration/design.md`.
 
