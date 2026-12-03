@@ -19,7 +19,7 @@
   <main>
     <div>
       <h1>Family HQ</h1>
-      <span class="badge">Receiver bootstrap: no household data</span>
+      <span class="badge">Receiver bootstrap v2: no household data</span>
       <div id="clock" aria-live="off">--:--</div>
       <div id="status">Starting...</div>
       <div id="caps"></div>
@@ -35,15 +35,23 @@
       var capsEl = document.getElementById('caps');
       var tapEl = document.getElementById('tap');
       var clockEl = document.getElementById('clock');
+      // Bump on every change so the sender can tell which version the device actually loaded.
+      var RECEIVER_VERSION = 2;
       var taps = 0;
+      // Counted per event type so we can see which input events reach the page on the device.
+      var events = { pointerdown: 0, touchstart: 0, click: 0, documentPointerdown: 0 };
+      var uiConfigApplied = false;
 
       function capabilities() {
         return {
+          receiverVersion: RECEIVER_VERSION,
           screen: { width: window.innerWidth, height: window.innerHeight },
           // Observed from the page itself. "unknown" means not observable here.
           touch: navigator.maxTouchPoints > 0 ? 'reported' : 'not-reported',
           audio: typeof (window.AudioContext || window.webkitAudioContext) === 'function' ? 'api-present' : 'unavailable',
-          taps: taps
+          touchScreenOptimizedApp: uiConfigApplied,
+          taps: taps,
+          events: events
         };
       }
 
@@ -58,10 +66,16 @@
       }
       setInterval(tickClock, 1000); tickClock();
 
-      tapEl.addEventListener('click', function () {
+      function countTap() {
         taps += 1;
         tapEl.textContent = 'Tap test: ' + taps;
-      });
+      }
+      // pointerdown is the primary signal; click and touchstart are counted for diagnosis only.
+      tapEl.addEventListener('pointerdown', function () { events.pointerdown += 1; countTap(); });
+      tapEl.addEventListener('touchstart', function () { events.touchstart += 1; }, { passive: true });
+      tapEl.addEventListener('click', function () { events.click += 1; });
+      // Any touch anywhere on the page: tells us whether input reaches the page at all.
+      document.addEventListener('pointerdown', function () { events.documentPointerdown += 1; }, true);
       showCaps();
       window.addEventListener('resize', showCaps);
 
@@ -75,6 +89,16 @@
       options.disableIdleTimeout = true;
       options.customNamespaces = {};
       options.customNamespaces[NS] = cast.framework.system.MessageType.JSON;
+      // Required for touch on smart displays when the page has no cast-media-player element.
+      // https://developers.google.com/cast/docs/web_receiver/optimize-smart-displays
+      try {
+        var ui = new cast.framework.ui.UiConfig();
+        ui.touchScreenOptimizedApp = true;
+        options.uiConfig = ui;
+      } catch (e) {
+        options.uiConfig = { touchScreenOptimizedApp: true };
+      }
+      uiConfigApplied = true;
 
       context.addCustomMessageListener(NS, function (event) {
         var data = event.data || {};
