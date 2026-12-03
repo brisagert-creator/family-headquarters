@@ -4,10 +4,10 @@
     {
       "name": "Quality check after spec task",
       "trigger": "PostTaskExec",
-      "description": "Runs npm run check (typecheck, lint, unit and property tests) after a spec task completes.",
+      "description": "After a spec task completes: npm run check (TypeScript, ESLint, unit + property tests, PoC checksum guard). Reports pass/fail and logs to data/hook-log.jsonl.",
       "action": {
         "type": "command",
-        "command": "npm run check",
+        "command": "node scripts/hooks/run-logged.mjs quality-check check",
         "timeout": 300
       }
     }

@@ -234,3 +234,4 @@ coverage/
 .vite/
 cast-manager/.venv/
 dist-receiver/
+scripts/privacy-denylist.txt

@@ -59,7 +59,15 @@ _None triggered yet._
 - After the owner copied the config into `.kiro/settings/mcp.json`, Kiro listed the nine `family-hq-hardware` tools. First calls: `get_application_health` returned `server: reachable` but with no fields, and `castManager: cast_manager_unavailable`; `discover_cast_devices` returned a structured `cast_manager_unavailable` error.
 - Diagnosis: both services were healthy on 18080/18765 and `.env` already had those ports. The MCP process had evidently started (when the config file appeared) before `.env` was edited, so it used the old defaults 8080/8765. An unrelated local program on 8080 answered `/api/health` with `{"ok":true,"db":"ok"}`, which the tool counted as "reachable".
 - Fix: `get_application_health` now requires Family HQ's own health fields and reports `unexpected_response` otherwise, and it shows the port it checked; the startup log states the ports and that settings are read once. Regression test added (102 passing).
-- Remaining action: the running MCP process still has the old ports and code until it is reconnected.
+- Restart: "reconnect" from the MCP view did not replace the process (same PID, start time 19:58). Toggling `"disabled"` true -> false in `.kiro/settings/mcp.json` did (new process at 20:06), matching Kiro's documented "entries that changed are restarted".
+- After restart, from Kiro: `get_application_health` -> both services reachable on 18080/18765, adapter `pychromecast`, source `physical`. `discover_cast_devices` -> 1 device, "Kitchen display", Google Nest Hub Max, `physical`, `app_running`. `get_receiver_health` -> receiver v5, relay `connected`, no errors. `get_scheduler_status` -> `not_implemented` (accurate).
+- `run_hardware_smoke_test` (owner-approved; includeAudio false, stopAfter false) on the Nest Hub Max: 6 passed, 0 failed, 1 needs_human_verification (display test), 1 skipped (audio). Display-test result is recorded below only once the owner confirms it.
+
+## Hooks: built and dry-run tested (2026-12-02); firing not yet observed
+- Eight hooks in `.kiro/hooks/` (see `docs/hooks.md`). Kiro reports they activate at the next session start, so none has fired in a real session yet.
+- Dry runs before enabling: `protect-poc.mjs` with 7 sample PreToolUse inputs. The first run let `Remove-Item -Recurse hardware-poc` through (the folder pattern required a `/` or `\` before the name); fixed, and all 7 cases then matched expectations, including not blocking a docs file that merely mentions the folder.
+- Privacy scan self-test: planted fake leaks plus the real Cast app ID (copied from `.env`, never printed) in a temporary file; all five rules fired; repo and full git history are clean.
+- The new contract test's first run failed on `stop_family_hq`. Cause: the recording script had not captured `POST /devices/sim-kitchen/stop`, so this was a gap in the test, not drift between Python and TypeScript. Fixed by recording that route.
 
 ## Defects found by local smoke runs (not by unit tests)
 1. **Cast Manager `/bridge` WebSocket unusable under uvicorn.** The relay tests passed because FastAPI's TestClient does not use uvicorn. Running the real processes showed `No supported WebSocket library detected` and the server's bridge stayed `disconnected`. Fix: `websockets` added to `cast-manager/pyproject.toml`. After the fix the server reported `bridge: connected`.

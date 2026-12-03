@@ -1,0 +1,4 @@
+# Copy to scripts/privacy-denylist.txt (git-ignored) and list real terms that must never be
+# published: family members' names, street or town, Wi-Fi network names, device nicknames, etc.
+# One term per line, at least 3 characters. Lines starting with # are ignored.
+# The privacy scan fails if any of them appears in a file that would be published.

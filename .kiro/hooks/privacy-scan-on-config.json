@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Privacy and secret scan on config/docs change",
+      "trigger": "PostFileSave",
+      "description": "When configuration or documentation is saved: scan publishable files for credentials, tracked .env files, real .env values (e.g. the Cast app ID), private IPs, MAC addresses, emails, and denylisted personal terms.",
+      "matcher": "(\\.env(\\.[\\w-]+)?|\\.json|\\.ya?ml|\\.toml|\\.md|config\\.(ts|py))$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/run-logged.mjs privacy-scan scan:privacy",
+        "timeout": 120
+      }
+    }
+  ]
+}

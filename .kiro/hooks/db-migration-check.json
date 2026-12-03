@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Migration tests on schema change",
+      "trigger": "PostFileSave",
+      "description": "When database schema, migrations, or the repository change: run migration tests (idempotency, rollback on failure, constraints, contiguity, documented reasons).",
+      "matcher": "packages[\\\\/]server[\\\\/]src[\\\\/]db[\\\\/]",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/run-logged.mjs db-migrations test:db",
+        "timeout": 120
+      }
+    }
+  ]
+}

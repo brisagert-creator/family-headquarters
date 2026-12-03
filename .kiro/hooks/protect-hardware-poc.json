@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Protect frozen hardware proof of concept",
+      "trigger": "PreToolUse",
+      "description": "Blocks agent edits, moves, or deletes inside hardware-poc/ (reading is allowed). Backed by the checksum guard in npm run check.",
+      "matcher": "^(fs_write|str_replace|fs_append|delete_file|smart_relocate|semantic_rename|execute_pwsh|control_pwsh_process)$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/protect-poc.mjs",
+        "timeout": 20
+      }
+    }
+  ]
+}

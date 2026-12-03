@@ -25,7 +25,11 @@
         "start:server": "tsx packages/server/src/main.ts",
         "start:cast": "node scripts/venv-python.mjs -m family_hq_cast",
         "guard:poc": "node scripts/poc-guard.mjs",
-        "start:mcp": "node node_modules/tsx/dist/cli.mjs mcp-server/src/index.ts"
+        "start:mcp": "node node_modules/tsx/dist/cli.mjs mcp-server/src/index.ts",
+        "test:contract": "vitest run scripts/contract.test.ts packages/shared/src/protocol packages/server/src/http mcp-server",
+        "test:db": "vitest run packages/server/src/db",
+        "scan:privacy": "node scripts/privacy-scan.mjs",
+        "scan:privacy:history": "node scripts/privacy-scan.mjs --history"
     },
     "devDependencies": {
         "@eslint/js": "^9.0.0",

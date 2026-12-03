@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Cast Manager tests on Python change",
+      "trigger": "PostFileSave",
+      "description": "When a Cast Manager Python file is saved: run the pytest suite (unit + Hypothesis), report failures, and list hardware tests that were skipped.",
+      "matcher": "cast-manager[\\\\/].*\\.py$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/run-logged.mjs cast-manager-tests test:cast",
+        "timeout": 180
+      }
+    }
+  ]
+}

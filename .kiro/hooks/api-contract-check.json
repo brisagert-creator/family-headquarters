@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "API contract check on protocol change",
+      "trigger": "PostFileSave",
+      "description": "When shared protocol types, server Cast/HTTP code, MCP tools, or Cast Manager models/API change: run the cross-language contract test (real Cast Manager replies parsed by server and MCP schemas), WebSocket message properties, and HTTP/MCP tests.",
+      "matcher": "(packages[\\\\/]shared[\\\\/]src[\\\\/]protocol[\\\\/]|packages[\\\\/]server[\\\\/]src[\\\\/](cast|http)[\\\\/]|mcp-server[\\\\/]src[\\\\/]|cast-manager[\\\\/]family_hq_cast[\\\\/](models|api|service)\\.py$)",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/run-logged.mjs api-contract test:contract",
+        "timeout": 180
+      }
+    }
+  ]
+}

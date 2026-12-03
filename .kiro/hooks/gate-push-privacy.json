@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Block git push if privacy scan fails",
+      "trigger": "PreToolUse",
+      "description": "Before the agent runs a shell command containing `git push`: run the privacy scan including git history; block the command if anything is found. Other commands pass through.",
+      "matcher": "^(execute_pwsh|control_pwsh_process)$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/gate-push.mjs",
+        "timeout": 120
+      }
+    }
+  ]
+}
