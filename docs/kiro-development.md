@@ -55,6 +55,12 @@ _None triggered yet._
 - Started over stdio with the SDK's own client against the running services: 9 tools listed (4 annotated as changing hardware); `get_application_health` returned live server and Cast Manager health; `launch_family_hq` with `deviceId: "ALL"` was rejected by input validation (MCP error -32602) before reaching the backend.
 - Kiro's permission rules deny the agent writing `.kiro/settings/`, so the Kiro MCP config is provided as `mcp-server/kiro-mcp.example.json` for the owner to copy. Use from Kiro is recorded below only once it happens.
 
+## First use of the MCP tools from Kiro (2026-12-02)
+- After the owner copied the config into `.kiro/settings/mcp.json`, Kiro listed the nine `family-hq-hardware` tools. First calls: `get_application_health` returned `server: reachable` but with no fields, and `castManager: cast_manager_unavailable`; `discover_cast_devices` returned a structured `cast_manager_unavailable` error.
+- Diagnosis: both services were healthy on 18080/18765 and `.env` already had those ports. The MCP process had evidently started (when the config file appeared) before `.env` was edited, so it used the old defaults 8080/8765. An unrelated local program on 8080 answered `/api/health` with `{"ok":true,"db":"ok"}`, which the tool counted as "reachable".
+- Fix: `get_application_health` now requires Family HQ's own health fields and reports `unexpected_response` otherwise, and it shows the port it checked; the startup log states the ports and that settings are read once. Regression test added (102 passing).
+- Remaining action: the running MCP process still has the old ports and code until it is reconnected.
+
 ## Defects found by local smoke runs (not by unit tests)
 1. **Cast Manager `/bridge` WebSocket unusable under uvicorn.** The relay tests passed because FastAPI's TestClient does not use uvicorn. Running the real processes showed `No supported WebSocket library detected` and the server's bridge stayed `disconnected`. Fix: `websockets` added to `cast-manager/pyproject.toml`. After the fix the server reported `bridge: connected`.
 2. **"Demo" label lost after a failed first start.** The first server start failed on a busy port after it had already seeded the demo data; the second start saw a non-empty database and reported `demo: false`. Fix: the seed now persists a `demo_seeded` setting, with a regression test in `packages/server/src/household/service.test.ts`.

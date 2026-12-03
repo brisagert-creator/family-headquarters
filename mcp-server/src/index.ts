@@ -51,5 +51,9 @@ for (const tool of TOOLS) {
   );
 }
 
-console.error(`family-hq-hardware MCP server ready (cwd=${process.cwd()}, tools=${TOOLS.length})`);
+console.error(
+  `family-hq-hardware MCP server ready (cwd=${process.cwd()}, tools=${TOOLS.length}, ` +
+    `cast manager port ${new URL(castUrl).port}, server port ${new URL(serverUrl).port}). ` +
+    'Settings are read once at startup; reconnect the server after editing .env.',
+);
 await server.connect(new StdioServerTransport());

@@ -30,7 +30,9 @@ function fakeBackend(overrides: Partial<Record<string, unknown>> = {}) {
         if (v instanceof Error) throw v;
         return v;
       }
-      if (path === '/health') return { adapter: 'simulated', app_id_configured: true, app_id: 'SECRETID' };
+      // Shape of the real Cast Manager /health reply, plus a field that must never leak.
+      if (path === '/health')
+        return { status: 'ok', version: '0.1.0', adapter: 'simulated', source: 'simulated', app_id_configured: true, app_id: 'SECRETID' };
       if (path === '/devices/discover') return [DEVICE];
       if (path.endsWith('/status')) return DEVICE;
       if (path.endsWith('/launch')) return { device_id: 'sim-kitchen', source: 'simulated', outcome: 'already_running', state: 'app_running' };
@@ -176,6 +178,19 @@ describe('MCP tools', () => {
     expect(r.data['checks']).toEqual([
       { name: 'cast_manager_reachable', result: 'failed', detail: 'cast_manager_unavailable: down' },
     ]);
+  });
+
+  it('get_application_health does not mistake a different program on the port for Family HQ', async () => {
+    const { b } = fakeBackend();
+    const foreign: Backend = {
+      ...b,
+      endpoints: { cast: 'http://127.0.0.1:8765', server: 'http://127.0.0.1:8080' },
+      server: async () => ({ ok: true, db: 'ok' }), // the reply actually observed on port 8080
+    };
+    const r = await tool('get_application_health').run({}, foreign);
+    if (!r.ok) throw new Error('expected a report');
+    expect(r.data['server']).toMatchObject({ reachable: false, port: '8080', error: 'unexpected_response' });
+    expect(r.data['castManager']).toMatchObject({ reachable: true, port: '8765', adapter: 'simulated' });
   });
 
   it('get_scheduler_status reports honestly that the scheduler is not built yet', async () => {

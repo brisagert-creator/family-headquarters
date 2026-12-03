@@ -221,28 +221,39 @@ export const TOOLS: ToolDef[] = [
     run: (args, b) =>
       wrap(async () => {
         NoArgs.parse(args ?? {});
-        // Allow-list: only these fields leave the tool, whatever upstream adds later.
-        const ServerHealth = z.object({ status: z.string(), bridge: z.string() }).partial();
-        const CastHealth = z
-          .object({
-            status: z.string(),
-            version: z.string(),
-            adapter: z.string(),
-            source: z.string(),
-            cast_mode: z.string(),
-            app_id_configured: z.boolean(),
-            receiver_url_configured: z.boolean(),
-            known_devices: z.number(),
-          })
-          .partial();
-        const settle = async (p: Promise<unknown>, schema: z.ZodType<Record<string, unknown>>) =>
-          p.then(
-            (v) => ({ reachable: true, ...schema.parse(v) }),
-            (e: unknown) => ({ reachable: false, error: e instanceof ToolError ? e.code : 'error' }),
-          );
+        // Allow-list, and the required fields double as an identity check: a different program
+        // answering on the same port must not be reported as Family HQ (found 2026-12-02, when
+        // an unrelated local app on the old default port answered the health check).
+        const ServerHealth = z.object({ status: z.string(), bridge: z.string() });
+        const CastHealth = z.object({
+          status: z.string(),
+          version: z.string(),
+          adapter: z.string(),
+          source: z.string(),
+          cast_mode: z.string().optional(),
+          app_id_configured: z.boolean(),
+          receiver_url_configured: z.boolean().optional(),
+          known_devices: z.number().optional(),
+        });
+        const settle = async (
+          endpoint: string | undefined,
+          p: Promise<unknown>,
+          schema: z.ZodType<Record<string, unknown>>,
+        ) => {
+          const where = endpoint ? { port: new URL(endpoint).port } : {};
+          try {
+            const parsed = schema.safeParse(await p);
+            if (!parsed.success) {
+              return { reachable: false, ...where, error: 'unexpected_response', note: 'Something answered on this port, but it is not this Family HQ service. Check the port settings in .env.' };
+            }
+            return { reachable: true, ...where, ...parsed.data };
+          } catch (e) {
+            return { reachable: false, ...where, error: e instanceof ToolError ? e.code : 'error' };
+          }
+        };
         return {
-          server: await settle(b.server('/api/health'), ServerHealth),
-          castManager: await settle(b.cast('GET', '/health'), CastHealth),
+          server: await settle(b.endpoints?.server, b.server('/api/health'), ServerHealth),
+          castManager: await settle(b.endpoints?.cast, b.cast('GET', '/health'), CastHealth),
         };
       }),
   },

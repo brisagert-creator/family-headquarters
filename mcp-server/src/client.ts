@@ -13,6 +13,8 @@ export class ToolError extends Error {
 export interface Backend {
   cast(method: 'GET' | 'POST', path: string, timeoutMs?: number): Promise<unknown>;
   server(path: string, timeoutMs?: number): Promise<unknown>;
+  /** Loopback URLs in use, reported (as ports) by get_application_health for diagnosis. */
+  endpoints?: { cast: string; server: string };
 }
 
 async function getJson(url: string, method: 'GET' | 'POST', timeoutMs: number, what: string): Promise<unknown> {
@@ -40,6 +42,7 @@ async function getJson(url: string, method: 'GET' | 'POST', timeoutMs: number, w
 export function httpBackend(castUrl: string, serverUrl: string): Backend {
   const trim = (u: string) => u.replace(/\/$/, '');
   return {
+    endpoints: { cast: castUrl, server: serverUrl },
     cast: (method, path, timeoutMs = 15_000) => getJson(`${trim(castUrl)}${path}`, method, timeoutMs, 'Cast Manager'),
     server: (path, timeoutMs = 5_000) => getJson(`${trim(serverUrl)}${path}`, 'GET', timeoutMs, 'Family HQ server'),
   };
