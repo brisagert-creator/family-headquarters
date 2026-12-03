@@ -61,10 +61,16 @@ _None triggered yet._
 - Fix: `get_application_health` now requires Family HQ's own health fields and reports `unexpected_response` otherwise, and it shows the port it checked; the startup log states the ports and that settings are read once. Regression test added (102 passing).
 - Restart: "reconnect" from the MCP view did not replace the process (same PID, start time 19:58). Toggling `"disabled"` true -> false in `.kiro/settings/mcp.json` did (new process at 20:06), matching Kiro's documented "entries that changed are restarted".
 - After restart, from Kiro: `get_application_health` -> both services reachable on 18080/18765, adapter `pychromecast`, source `physical`. `discover_cast_devices` -> 1 device, "Kitchen display", Google Nest Hub Max, `physical`, `app_running`. `get_receiver_health` -> receiver v5, relay `connected`, no errors. `get_scheduler_status` -> `not_implemented` (accurate).
-- `run_hardware_smoke_test` (owner-approved; includeAudio false, stopAfter false) on the Nest Hub Max: 6 passed, 0 failed, 1 needs_human_verification (display test), 1 skipped (audio). Display-test result is recorded below only once the owner confirms it.
+- `run_hardware_smoke_test` (owner-approved; includeAudio false, stopAfter false) on the Nest Hub Max: 6 passed, 0 failed, 1 needs_human_verification (display test), 1 skipped (audio). The owner confirmed the striped display-test pattern appeared on the Hub.
 
-## Hooks: built and dry-run tested (2026-12-02); firing not yet observed
-- Eight hooks in `.kiro/hooks/` (see `docs/hooks.md`). Kiro reports they activate at the next session start, so none has fired in a real session yet.
+## Hooks firing in a real session (2026-12-02)
+- Despite the "active on the next session start" message, the hooks loaded in the same session. `data/hook-log.jsonl` recorded, from 20:23 onward: `protect-poc` allowing the agent's own `fs_write`, `str_replace`, and shell calls; `privacy-scan` passing on two Markdown saves (about 0.75 s each); `gate-push` running the history scan on a shell command that contained `git push` in its text (allowed, clean).
+- Observed input shape: PreToolUse sends `session_id, hook_event_name, cwd, tool_name, tool_input`; PostFileSave sends `session_id, hook_event_name, cwd, file_path`.
+- **Defect found by the hook firing for real:** the PostTaskExec quality hook ran for over 5 minutes. It had started no child process: the script was blocked reading stdin, which Kiro does not close for PostTaskExec (it does for the other events). The dry runs had piped closed input, so they could not show this. Fix: stdin is read with idle and total time limits; reproduced with stdin held open, the hook now finishes in about 2 s. The stuck process was stopped. Files: `scripts/hooks/read-hook-input.mjs`.
+- `gate-push` matches "git push" anywhere in the command text, so it also scanned when the phrase only appeared inside a string. Harmless (an extra 1 s scan), noted as a known false trigger.
+
+## Hooks: built and dry-run tested (2026-12-02)
+- Eight hooks in `.kiro/hooks/` (see `docs/hooks.md`).
 - Dry runs before enabling: `protect-poc.mjs` with 7 sample PreToolUse inputs. The first run let `Remove-Item -Recurse hardware-poc` through (the folder pattern required a `/` or `\` before the name); fixed, and all 7 cases then matched expectations, including not blocking a docs file that merely mentions the folder.
 - Privacy scan self-test: planted fake leaks plus the real Cast app ID (copied from `.env`, never printed) in a temporary file; all five rules fired; repo and full git history are clean.
 - The new contract test's first run failed on `stop_family_hq`. Cause: the recording script had not captured `POST /devices/sim-kitchen/stop`, so this was a gap in the test, not drift between Python and TypeScript. Fixed by recording that route.

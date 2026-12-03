@@ -3,7 +3,7 @@
 // Backstop for humans and CI: scripts/poc-guard.mjs (checksums), run by `npm run check`.
 import { FILE_TOOLS, logHook, readHookInput } from './read-hook-input.mjs';
 
-const input = readHookInput();
+const input = await readHookInput();
 // Folder name as a path segment or a bare shell argument (preceded by space or quote too).
 const POC = /(^|[\s\\/"'])hardware-poc([\s\\/"']|$)/i;
 // Shell verbs that can modify files.

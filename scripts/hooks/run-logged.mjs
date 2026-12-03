@@ -10,7 +10,7 @@ if (!hook || !script) {
   console.error('usage: run-logged.mjs <hook-name> <npm-script>');
   process.exit(1);
 }
-const input = readHookInput();
+const input = await readHookInput();
 const started = Date.now();
 const r = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', '--silent', script], {
   cwd: join(import.meta.dirname, '..', '..'),

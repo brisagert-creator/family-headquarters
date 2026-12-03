@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { logHook, readHookInput } from './read-hook-input.mjs';
 
-const input = readHookInput();
+const input = await readHookInput();
 if (!input.strings.some((s) => /\bgit\b[^\n|;&]*\bpush\b/i.test(s))) process.exit(0); // not logged: every shell call passes here
 
 const scan = spawnSync(process.execPath, [join(import.meta.dirname, '..', 'privacy-scan.mjs'), '--history'], {

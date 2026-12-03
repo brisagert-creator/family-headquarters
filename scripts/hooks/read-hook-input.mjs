@@ -1,19 +1,46 @@
 // Shared helpers for Kiro command hooks.
 // Kiro passes session context as JSON on stdin. Its exact shape is not documented in detail, so
 // callers search string values instead of relying on field names.
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const FILE_TOOLS = ['fs_write', 'str_replace', 'fs_append', 'delete_file', 'smart_relocate', 'semantic_rename'];
 export const SHELL_TOOLS = ['execute_pwsh', 'control_pwsh_process'];
 
-export function readHookInput() {
-  let raw = '';
-  try {
-    raw = readFileSync(0, 'utf8');
-  } catch {
-    return { raw: '', data: undefined, strings: [], tool: undefined };
-  }
+/**
+ * Reads stdin without waiting for EOF forever. Kiro closes stdin for PostFileSave and PreToolUse
+ * hooks but, as observed on 2026-12-02, not for PostTaskExec: a blocking read hung the quality
+ * hook for over 5 minutes. Stops at EOF, after `idleMs` with no data, or after `maxMs` in total.
+ */
+function readStdin(idleMs = 300, maxMs = 3000) {
+  if (process.stdin.isTTY) return Promise.resolve('');
+  return new Promise((resolve) => {
+    let raw = '';
+    let idle;
+    const done = () => {
+      clearTimeout(idle);
+      clearTimeout(hard);
+      process.stdin.removeAllListeners();
+      process.stdin.pause();
+      process.stdin.destroy();
+      resolve(raw);
+    };
+    const hard = setTimeout(done, maxMs);
+    idle = setTimeout(done, idleMs * 3); // allow a slower first chunk
+    process.stdin.setEncoding('utf8');
+    process.stdin.on('data', (chunk) => {
+      raw += chunk;
+      clearTimeout(idle);
+      idle = setTimeout(done, idleMs);
+    });
+    process.stdin.on('end', done);
+    process.stdin.on('error', done);
+  });
+}
+
+export async function readHookInput() {
+  const raw = await readStdin();
+  if (!raw) return { raw: '', data: undefined, strings: [], tool: undefined };
   let data;
   try {
     data = JSON.parse(raw);

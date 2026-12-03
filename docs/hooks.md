@@ -22,7 +22,9 @@ Hook definitions live in `.kiro/hooks/*.json`. Each command hook runs a script i
 - **No loops.** Hooks that run tests never write files. `docs-sync` edits Markdown, which only triggers the read-only privacy scan.
 - **Cheap triggers.** PostFileSave matchers are narrow, so a save runs only the relevant suite (1-4 s), not everything. The full `npm run check` runs once per completed spec task.
 - **No Stop hook.** Kiro documents forwarding command output for SessionStart, UserPromptSubmit, and PreToolUse; for Stop it does not, so a failing check there would be silent. The PostTaskExec quality hook covers "after implementation".
-- **PreToolUse input is searched, not parsed by field.** The stdin schema is not documented in detail, so `protect-poc` and `gate-push` look through all string values; `protect-poc` treats file-tool paths and shell commands differently so docs that merely mention the folder are not blocked. Both were tested with sample inputs before being enabled (see `docs/kiro-development.md`).
+- **PreToolUse input is searched, not parsed by field.** Observed shape: `session_id, hook_event_name, cwd, tool_name, tool_input` (PreToolUse) and `... file_path` (PostFileSave). The scripts still search all string values so they keep working if fields are renamed; `protect-poc` treats file-tool paths and shell commands differently so docs that merely mention the folder are not blocked.
+- **stdin is read with a time limit.** Kiro does not close stdin for PostTaskExec hooks; a blocking read hung the quality hook (found when it fired for real). Scripts stop reading after a short idle period.
+- **Known false trigger:** `gate-push` scans whenever "git push" appears in a shell command's text, even inside a string. It costs about a second and never blocks a clean repo.
 
 ## Evidence of hooks firing
 Every hook script appends a line to `data/hook-log.jsonl` (git-ignored): time, hook, decision or pass/fail, tool name, input key names, skipped tests. No input values. Entries from manual dry runs were deleted, so the log only contains real triggers. Summaries are copied into `docs/kiro-development.md` when they happen.
