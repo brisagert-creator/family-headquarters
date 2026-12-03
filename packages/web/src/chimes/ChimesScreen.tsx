@@ -49,6 +49,7 @@ export function ChimesScreen({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [customText, setCustomText] = useState('');
+  const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const refresh = () => api<SchedulerStatus>('GET', '/api/scheduler').then(setStatus).catch(() => undefined);
 
@@ -206,8 +207,13 @@ export function ChimesScreen({ onBack }: { onBack: () => void }) {
               <dt>Last chime</dt>
               <dd>{status?.lastFired ? `${fmt(status.lastFired.localTime)}, ${status.lastFired.localDate}` : 'none yet'}</dd>
               <dt>Time zone</dt>
-              <dd>{status?.timeZone ?? config.timeZone}</dd>
+              <dd>{config.timeZone}</dd>
             </dl>
+            {localZone !== config.timeZone && (
+              <button type="button" className="btn" onClick={() => update({ timeZone: localZone })}>
+                Use this computer&apos;s time zone ({localZone})
+              </button>
+            )}
           </section>
         </div>
       )}
