@@ -50,6 +50,8 @@ The receiver must be served over HTTPS. This repo deploys it to GitHub Pages wit
 
 The receiver page contains no household data; it receives everything over the Cast connection.
 
+The same workflow also publishes the browser dashboard in demo mode at `https://<user>.github.io/<repo>/demo/?demo=1`. It uses fictional in-memory data, needs no server, and stores nothing (it is for people without a Nest Hub, such as hackathon judges). It exists only after the workflow has run once with this step.
+
 ### 2c. Cast Manager (Python)
 Python 3.12 or newer (3.14.8 used in development).
 ```powershell

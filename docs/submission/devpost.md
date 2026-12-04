@@ -13,6 +13,9 @@ Family HQ is a self-hosted household command center:
 - Gentle hourly chimes with quiet hours, played on the Hub.
 - Onboarding for young families, school-age families, couples, roommates, or one person, with 36 editable routine templates in 16 categories.
 - A parent PIN for settings; kids don't need it to tick tasks.
+- **Food groups** per child from USDA MyPlate by age band (tap to add, hold to take one away), a **sweets limit** based on the American Heart Association's 25 g added-sugar guidance, and a "Lots!" flag when a group passes its goal by a percentage the family chooses.
+- **Homework** that parents add from a phone; kids tick it off in the same list as their chores, with finished items sinking to the bottom, and a one-time "How it works" card.
+- A **hosted browser demo** with a fictional family, for anyone without a Nest Hub.
 - Works in any browser too: old laptops and tablets become kiosks.
 
 All household data stays in one SQLite file on your computer. No cloud account, analytics, or AI subscription.
@@ -31,7 +34,7 @@ Real hardware disagreed with our assumptions, and the development log records ea
 
 ### Accomplishments
 - A physical Nest Hub Max running Family HQ: launched from the app, two-way touch, live sync, chimes, display and audio tests.
-- 151 TypeScript and 30 Python tests, including property tests that check things like "no chime ever plays twice, across restarts and outages".
+- 183 TypeScript and 30 Python tests (1 and 2 skipped, the Python ones being hardware tests), including property tests that check things like "no chime ever plays twice, across restarts and outages".
 
 ### What we learned
 Specs and steering paid off most at the edges: daylight-saving rules for chimes, the "never present simulated hardware as physical" rule, and the at-most-once chime decision were made before code existed. Hardware still had the last word.
@@ -43,4 +46,4 @@ Device pairing with signed messages, routine editing beyond templates, backups f
 TypeScript, React, Vite, Node.js, Express, WebSockets, SQLite, Python, FastAPI, PyChromecast, Google Cast Web Receiver SDK, Zod, Vitest, fast-check, pytest, Hypothesis, Model Context Protocol SDK, Kiro.
 
 ---
-Before submitting: add the video link and screenshots; confirm the license choice; re-check the numbers against `docs/testing.md`.
+Before submitting: add the video link and screenshots; re-check the numbers against `docs/testing.md`. The license is AGPL-3.0 (owner decision). Form field answers are in `devpost-form-answers.md`.

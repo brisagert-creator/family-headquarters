@@ -13,7 +13,7 @@
 
 ## Network exposure
 - Server and Cast Manager listen on `127.0.0.1` unless explicitly configured otherwise (`FHQ_ALLOW_LAN`, `FHQ_CAST_ALLOW_LAN`). The MCP server uses stdio only and refuses non-loopback targets.
-- No household data goes to the internet. The receiver page on GitHub Pages is static and data-free; data reaches the Hub over the local Cast connection.
+- No household data goes to the internet. The receiver page on GitHub Pages is static and data-free; data reaches the Hub over the local Cast connection. The `/demo/` page on the same site is the browser dashboard with fictional in-memory data and no server connection.
 
 ## Known limitations (not resolved)
 - **No TLS on the LAN.** With `FHQ_ALLOW_LAN=true`, dashboard traffic and the session cookie travel as plain HTTP on your network. Use only on a network you trust, or put a TLS reverse proxy in front.

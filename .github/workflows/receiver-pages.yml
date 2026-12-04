@@ -43,6 +43,10 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run build:receiver
+      # Browser demo for people without a Nest Hub: the same dashboard with fictional in-memory
+      # data and no server (open /demo/?demo=1). It contains no household data.
+      - run: npm run build:web
+      - run: mkdir -p packages/web/dist-receiver/demo && cp -r packages/web/dist/. packages/web/dist-receiver/demo/
       # The Cast Console points at the site root, so the receiver page becomes index.html.
       - run: mv packages/web/dist-receiver/receiver.html packages/web/dist-receiver/index.html
       - uses: actions/configure-pages@v5

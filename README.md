@@ -6,6 +6,8 @@ Family HQ turns a Google Nest Hub you already own (or any old tablet, laptop, or
 
 > Built for Kiroween 2026 (Frankenstein category) with Kiro. See [how Kiro was used](docs/kiro-development.md).
 
+**Try it without a Nest Hub:** the browser demo (fictional family, nothing stored) is published at <https://brisagert-creator.github.io/family-headquarters/demo/?demo=1> once the Pages workflow has run with the demo step. Or run it locally: `npm run dev:web`, then open <http://localhost:5173/?demo=1>.
+
 ## What it does
 - **Dashboard** for across-the-room reading: large clock, one card per person, 72 px tap targets for kids, light and dark themes, burn-in protection.
 - **Real interactive app on a Nest Hub**: a custom Google Cast Web Receiver, not screen mirroring. Kids tap tasks on the Hub's touchscreen; changes show on every screen at once.
