@@ -10,6 +10,12 @@ Parked on 2026-12-04 while the demo video is filmed. Nothing here is built. Item
 - Open questions: what the default is out of the box (never, or 24 hours); whether expired announcements are deleted or only hidden; whether the Family screen shows expired ones so a parent can repost them.
 - Likely touches: `announcements` table (new migration with a backup first), snapshot builder (filter by the injected clock, so it stays pure and testable), the Family screen's Announcements form, spec 01.
 
+### Routine time windows and grouped routines
+- Connect each routine to a time frame (for example Morning 6:00-9:00, After school, Bedtime). While a routine's window is active, "promote" its chores to the top of the person's list.
+- Group the chores by routine, with a background color per group, while they are still to do. Finished items still sink to the bottom (R1.31).
+- Open questions: where the window is set (routine template or the Family screen); what a routine with no window does (stay in plain order); what happens after the window ends (demote, or flag as late); whether the group color is the routine's own or the person's color; and how colors meet the AA contrast and "never color alone" rules (each group also needs a visible heading).
+- Likely touches: routine schema (optional start/end local times, named `local*`), the pure chore-ordering function in `web/src/chores.ts` (it takes the current local time as a parameter, so the property tests stay deterministic), `MemberCard`, the Family screen, spec 01.
+
 ### Stars and streaks for kids
 - "5 days in a row with every task done." Motivating and very visual on the Hub.
 - Needs a rule for what counts as a day (all tasks, or tasks plus homework) and a per-day history; completions are already stored per local date.
