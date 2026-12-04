@@ -40,6 +40,7 @@ export function adminRouter(admin: HouseholdAdmin, guard: RequestHandler): Route
   r.delete('/members/:id', handle((req) => admin.removeMember(id(req))));
   r.post('/members/:id/routines', handle((req) => admin.addRoutine(id(req), body(req)['templateKey'])));
   r.delete('/routines/:id', handle((req) => admin.removeRoutine(id(req))));
+  r.put('/members/:id/food', handle((req) => admin.setFoodPlan(id(req), req.body)));
   r.post('/announcements', handle((req) => admin.addAnnouncement(body(req)['body'])));
   r.delete('/announcements/:id', handle((req) => admin.removeAnnouncement(id(req))));
 

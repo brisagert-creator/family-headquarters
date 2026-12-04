@@ -9,3 +9,4 @@
 - [x] 1.7 REST + WebSocket endpoints; admin API behind the parent PIN. _R1.14_ Tests: `server/src/http/app.test.ts`, `admin.test.ts` (arbitrary bodies never crash; rejected ones change nothing)
 - [x] 1.8 Demo seed data (fictional). _R1.13_
 - [ ] 1.9 Edit a routine's tasks and schedule in the UI (today: add from template, remove). Not built.
+- [x] 1.10 Food groups: shared goals from MyPlate, migration 002 (food_plans, food_servings), `food.set` over WebSocket and the Cast relay, dashboard chips (tap +1, hold -1), Family-screen plan editor. _R1.15-R1.19_ Tests: `shared/src/food/food.property.test.ts`, `server/src/household/food.test.ts` (set-model property, duplicate delivery, per-day reset, bridge), `server/src/db/migrate002.property.test.ts` (P6.1), `cast-manager/tests/test_relay.py` (food.set relayed with only known keys). Not yet used on the Hub.

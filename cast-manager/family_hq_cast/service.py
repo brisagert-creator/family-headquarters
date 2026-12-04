@@ -446,9 +446,8 @@ class CastService:
                 log.warning("dropped oversized receiver event")
                 return
             # Only well-known keys pass through; requestId etc. added by the Cast stack are dropped.
-            clean = {
-                k: data[k] for k in ("v", "type", "id", "memberId", "taskId", "done") if k in data
-            }
+            keys = ("v", "type", "id", "memberId", "taskId", "done", "group", "count")
+            clean = {k: data[k] for k in keys if k in data}
             loop.create_task(sink(device_id, clean))
 
         def listener(device_id: str, data: dict[str, Any]) -> None:

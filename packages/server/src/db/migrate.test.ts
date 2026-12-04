@@ -13,10 +13,10 @@ function schemaDump(db: DatabaseSync): string {
 }
 
 describe('migrate', () => {
-  it('R6.2 applies the initial migration and records it', () => {
+  it('R6.2 applies every migration in order and records each', () => {
     const db = openDatabase(':memory:');
-    expect(migrate(db, migrations)).toEqual([1]);
-    expect(currentVersion(db)).toBe(1);
+    expect(migrate(db, migrations)).toEqual(migrations.map((m) => m.version));
+    expect(currentVersion(db)).toBe(migrations.length);
     const row = db.prepare('SELECT name FROM schema_migrations WHERE version = 1').get();
     expect(row?.['name']).toBe('initial');
   });
@@ -55,7 +55,7 @@ describe('migrate', () => {
         migrate(db, migrations);
         const before = schemaDump(db);
         const failing: Migration = {
-          version: 2,
+          version: migrations.length + 1,
           name: 'fails',
           reason: 'test failure injection',
           up(d) {
@@ -74,7 +74,7 @@ describe('migrate', () => {
         };
         expect(() => migrate(db, [...migrations, failing])).toThrow(MigrationError);
         expect(schemaDump(db)).toBe(before);
-        expect(currentVersion(db)).toBe(1);
+        expect(currentVersion(db)).toBe(migrations.length);
       }),
       { numRuns: 25 },
     );

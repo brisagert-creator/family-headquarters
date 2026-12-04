@@ -1,5 +1,14 @@
 import {
+  AGE_BANDS,
+  type AgeBand,
   AVATAR_KEYS,
+  defaultFoodGoals,
+  FOOD_GROUP_INFO,
+  FOOD_GROUPS,
+  type FoodGoals,
+  type FoodPlan,
+  MAX_SERVINGS,
+  MYPLATE_DAILY,
   type Member,
   PROFILE_COLORS,
   type Recurrence,
@@ -18,6 +27,62 @@ interface HouseholdView {
   members: Member[];
   routines: Routine[];
   announcements: { id: string; body: string }[];
+  foodPlans: Record<string, FoodPlan>;
+}
+
+const BAND_LABEL: Record<AgeBand, string> = { '2-3': 'Ages 2-3', '4-8': 'Ages 4-8', '9-13': 'Ages 9-13', '14-18': 'Ages 14-18' };
+
+function FoodPlanEditor({ plan, onSave }: { plan: FoodPlan | undefined; onSave: (p: FoodPlan) => void }) {
+  const current: FoodPlan = plan ?? { enabled: false, band: '4-8', goals: defaultFoodGoals('4-8') };
+  const [goals, setGoals] = useState<FoodGoals>(current.goals);
+  useEffect(() => setGoals(plan?.goals ?? defaultFoodGoals('4-8')), [plan]);
+  return (
+    <div className="food-plan">
+      <label className="switch-row">
+        <span>
+          <strong>Food groups</strong>
+          <br />
+          <span className="muted">{current.enabled ? `On · ${BAND_LABEL[current.band]}` : 'Off'}</span>
+        </span>
+        <input type="checkbox" className="switch" checked={current.enabled} onChange={(e) => onSave({ ...current, goals, enabled: e.target.checked })} />
+      </label>
+      {current.enabled && (
+        <>
+          <label className="field">
+            Age band (sets MyPlate goals)
+            <select value={current.band} onChange={(e) => onSave({ ...current, band: e.target.value as AgeBand, goals: defaultFoodGoals(e.target.value as AgeBand) })}>
+              {AGE_BANDS.map((b) => (
+                <option key={b} value={b}>
+                  {BAND_LABEL[b]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="goal-grid">
+            {FOOD_GROUPS.map((g) => (
+              <label key={g} className="goal" title={`MyPlate for ${BAND_LABEL[current.band]}: ${MYPLATE_DAILY[current.band][g]} a day. One tap = ${FOOD_GROUP_INFO[g].serving}.`}>
+                <span aria-hidden="true">{FOOD_GROUP_INFO[g].icon}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={MAX_SERVINGS}
+                  aria-label={`${FOOD_GROUP_INFO[g].label} goal`}
+                  value={goals[g]}
+                  onChange={(e) => setGoals({ ...goals, [g]: Math.max(0, Math.min(MAX_SERVINGS, Math.round(Number(e.target.value) || 0))) })}
+                  onBlur={() => goals[g] !== current.goals[g] && onSave({ ...current, goals })}
+                />
+                <span className="muted">{FOOD_GROUP_INFO[g].label}</span>
+              </label>
+            ))}
+          </div>
+          <p className="fine-print">
+            Goals are taps per day: ½ cup fruit or veg, 1 oz grains or protein, 1 cup dairy. Defaults follow USDA MyPlate for the age band
+            (the lower amount where boys' and girls' amounts differ). General guidance, not medical advice; follow your child's doctor.
+          </p>
+        </>
+      )}
+    </div>
+  );
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -102,6 +167,8 @@ export function FamilyScreen({ onBack }: { onBack: () => void }) {
                 member={m}
                 routines={view.routines.filter((r) => r.memberId === m.id)}
                 pack={pack}
+                foodPlan={view.foodPlans?.[m.id]}
+                onSaveFood={(p) => void run(() => api('PUT', `/api/admin/members/${m.id}/food`, p), 'Food groups saved.')}
                 onAddRoutine={(key) => void run(() => api('POST', `/api/admin/members/${m.id}/routines`, { templateKey: key }), 'Routine added.')}
                 onRemoveRoutine={(id) => void run(() => api('DELETE', `/api/admin/routines/${id}`), 'Routine removed.')}
                 onRemove={() => {
@@ -143,6 +210,8 @@ function MemberPanel({
   member,
   routines,
   pack,
+  foodPlan,
+  onSaveFood,
   onAddRoutine,
   onRemoveRoutine,
   onRemove,
@@ -150,6 +219,8 @@ function MemberPanel({
   member: Member;
   routines: Routine[];
   pack: TemplatePack | null;
+  foodPlan: FoodPlan | undefined;
+  onSaveFood: (p: FoodPlan) => void;
   onAddRoutine: (key: string) => void;
   onRemoveRoutine: (id: string) => void;
   onRemove: () => void;
@@ -208,6 +279,8 @@ function MemberPanel({
           ))}
         </select>
       </div>
+
+      <FoodPlanEditor plan={foodPlan} onSave={onSaveFood} />
 
       <button type="button" className="btn btn-ghost danger" onClick={onRemove}>
         Remove {member.displayName}

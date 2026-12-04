@@ -7,6 +7,8 @@ import {
   formatDate,
   instancesFor,
   localDateOf,
+  defaultFoodGoals,
+  type FoodSet,
   type Snapshot,
   type TaskSet,
 } from '@family-hq/shared';
@@ -51,7 +53,20 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
       routines: this.repo.listRoutines(),
       completions: this.repo.listCompletions(localDate),
       announcements: this.repo.listAnnouncements(),
+      foodPlans: this.repo.listFoodPlans(),
+      foodCounts: this.repo.listFoodCounts(localDate),
     });
+  }
+
+  /**
+   * Set today's servings for one food group. Only for members with food tracking on; anything
+   * else is not_found and changes nothing. Setting the same value twice changes nothing.
+   */
+  setFood(msg: Pick<FoodSet, 'memberId' | 'group' | 'count'>): SetTaskResult {
+    if (!this.repo.listFoodPlans()[msg.memberId]?.enabled) return { ok: false, error: 'not_found' };
+    const changed = this.repo.setFoodCount({ memberId: msg.memberId, localDate: this.today(), group: msg.group, count: msg.count });
+    if (changed) this.emit('change');
+    return { ok: true, changed };
   }
 
   /**
@@ -80,6 +95,10 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
       for (const m of DEMO_MEMBERS) this.repo.insertMember(m);
       for (const r of DEMO_ROUTINES) this.repo.insertRoutine(r);
       for (const a of DEMO_ANNOUNCEMENTS) this.repo.insertAnnouncement(a, createdAt);
+      // Fictional kids (Alex and Sam) track food groups in the demo.
+      for (const m of DEMO_MEMBERS.filter((x) => x.role === 'child')) {
+        this.repo.setFoodPlan(m.id, { enabled: true, band: '4-8', goals: defaultFoodGoals('4-8') });
+      }
       // Persisted, so the "Demo" label survives restarts (found in a local smoke run).
       this.repo.setSetting('demo_seeded', true);
     });

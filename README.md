@@ -10,6 +10,7 @@ Family HQ turns a Google Nest Hub you already own (or any old tablet, laptop, or
 - **Dashboard** for across-the-room reading: large clock, one card per person, 72 px tap targets for kids, light and dark themes, burn-in protection.
 - **Real interactive app on a Nest Hub**: a custom Google Cast Web Receiver, not screen mirroring. Kids tap tasks on the Hub's touchscreen; changes show on every screen at once.
 - **Displays screen**: find the Nest Hub on your Wi-Fi, tap *Launch*, and the Hub becomes the dashboard. Optional *Keep Family HQ on this display* relaunches it when the Hub drops back to its home screen, but never interrupts another app.
+- **Food groups** for kids: fruit, veggies, grains, protein, and dairy chips on each child's card, with daily goals from USDA MyPlate by age (editable; general guidance, not medical advice). Tap to add a serving, hold to take one away.
 - **Onboarding** for families with young or school-age children, couples, roommates, or one person, with suggested routines you can accept, change, or skip.
 - **Routine library**: 36 editable templates across 16 categories (morning, bedtime, hygiene, school prep, homework, chores, kitchen, laundry, pets, exercise, reading, meal prep, and more), stored as JSON packs in [`templates/`](templates/).
 - **Chimes**: hourly, half-hourly, quarter-hourly, or set times, with quiet hours, sounds, repetitions, and volume. Each chime plays once, even across reconnects and restarts.

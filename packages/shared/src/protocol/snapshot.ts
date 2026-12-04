@@ -1,3 +1,4 @@
+import { FOOD_GROUPS, type FoodCount, type FoodPlan } from '../food';
 import { completionKey, instancesFor, progress } from '../household/logic';
 import type { Completion, Member, Routine } from '../household/schemas';
 import type { Snapshot, SnapshotMember } from './messages';
@@ -13,6 +14,10 @@ export interface SnapshotInput {
   routines: readonly Routine[];
   completions: readonly Completion[];
   announcements: readonly { id: string; body: string }[];
+  /** Food plans by member id; only enabled plans are shown. */
+  foodPlans?: Readonly<Record<string, FoodPlan>>;
+  /** Today's servings. */
+  foodCounts?: readonly FoodCount[];
 }
 
 /** Pure: today's view of the household. Used by the server and by browser demo mode. */
@@ -31,12 +36,22 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
         });
       }
     }
+    const plan = input.foodPlans?.[m.id];
+    const food = plan?.enabled
+      ? FOOD_GROUPS.map((group) => ({
+          group,
+          goal: plan.goals[group],
+          count:
+            input.foodCounts?.find((c) => c.memberId === m.id && c.group === group && c.localDate === input.localDate)?.count ?? 0,
+        }))
+      : undefined;
     return {
       id: m.id,
       displayName: m.displayName,
       avatar: m.avatar,
       color: m.color,
       role: m.role,
+      ...(food ? { food } : {}),
       progress: progress(instances, input.completions),
       tasks: instances.slice(0, 100).map((i) => {
         const info = titles.get(i.taskId);

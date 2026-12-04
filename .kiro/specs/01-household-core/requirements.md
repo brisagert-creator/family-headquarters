@@ -28,3 +28,12 @@ Scope: profiles, tasks, routines, templates, onboarding, progress. Fictional dat
 
 ## Acceptance criteria
 Each requirement above is accepted when its test (see tasks.md traceability) passes and the corresponding property in design.md holds.
+
+## Food groups (added 2026-12-04, owner request)
+Source for defaults: USDA MyPlate daily food-group amounts by age (Dietary Guidelines for Americans 2020-2025).
+
+**R1.15** Where a parent turns on food tracking for a member, the system shall show five food groups (fruit, vegetables, grains, protein, dairy) with today's count and a daily goal on that member's card.
+**R1.16** The system shall derive default goals from the member's age band (2-3, 4-8, 9-13, 14-18) as taps of ½ cup fruit or vegetables, 1 oz-equivalent grains or protein, and 1 cup dairy, using the lower amount where MyPlate differs by sex, and shall let a parent change each goal (0-20).
+**R1.17** When a food chip is tapped, the system shall set that group's count for today to an absolute value (0-20), so a repeated or duplicated message cannot double-count.
+**R1.18** If a food update names a member without food tracking, an unknown group, or an out-of-range count, then the system shall reject it and change nothing.
+**R1.19** The system shall state that goals are general guidance and not medical advice.

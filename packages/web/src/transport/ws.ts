@@ -1,4 +1,4 @@
-import { backoffDelay, type ServerMessage, type TaskSet } from '@family-hq/shared';
+import { backoffDelay, type FoodSet, type ServerMessage, type TaskSet } from '@family-hq/shared';
 import type { Transport, TransportHandlers } from './types';
 
 /** Browser mode: WebSocket to the Family HQ server that served this page (R2.7). */
@@ -48,6 +48,10 @@ export class WsTransport implements Transport {
   setTask(msg: TaskSet): void {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
     // otherwise the optimistic change expires and is reverted (R2.6)
+  }
+
+  setFood(msg: FoodSet): void {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
   }
 
   stop(): void {

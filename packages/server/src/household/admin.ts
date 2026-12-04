@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   AVATAR_KEYS,
+  type FoodPlan,
+  FoodPlanSchema,
   instantiateTemplate,
   type Member,
   MEMBER_ROLES,
@@ -67,6 +69,7 @@ export class HouseholdAdmin {
       members: this.repo.listMembers(),
       routines: this.repo.listRoutines(),
       announcements: this.repo.listAnnouncements(),
+      foodPlans: this.repo.listFoodPlans(),
     };
   }
 
@@ -155,6 +158,19 @@ export class HouseholdAdmin {
   removeAnnouncement(id: string): void {
     if (!this.repo.deleteAnnouncement(id)) throw new AdminError('not_found', 'No such announcement.');
     this.service.changed();
+  }
+
+  /** Food-group tracking for one member: on/off, age band, and daily goals (editable). */
+  setFoodPlan(memberId: string, input: unknown): FoodPlan {
+    const plan = parse(FoodPlanSchema, input);
+    if (!this.repo.listMembers().some((m) => m.id === memberId)) throw new AdminError('not_found', 'No such person.');
+    this.repo.setFoodPlan(memberId, plan);
+    this.service.changed();
+    return plan;
+  }
+
+  foodPlans(): Record<string, FoodPlan> {
+    return this.repo.listFoodPlans();
   }
 
   setHouseholdName(name: unknown): string {

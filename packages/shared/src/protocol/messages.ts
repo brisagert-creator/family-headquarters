@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CHIME_SOUNDS } from '../chime/config';
+import { FOOD_GROUPS, MAX_SERVINGS } from '../food';
 import { IdSchema, LocalDateSchema, MEMBER_ROLES } from '../household/schemas';
 
 /** Cast custom messages are limited to 64 KiB; stay well under it. */
@@ -23,6 +24,17 @@ export const SnapshotMemberSchema = z.object({
   role: z.enum(MEMBER_ROLES),
   progress: z.number().min(0).max(1),
   tasks: z.array(SnapshotTaskSchema).max(100),
+  /** Present only when food tracking is on for this person. */
+  food: z
+    .array(
+      z.object({
+        group: z.enum(FOOD_GROUPS),
+        count: z.number().int().min(0).max(MAX_SERVINGS),
+        goal: z.number().int().min(0).max(MAX_SERVINGS),
+      }),
+    )
+    .max(FOOD_GROUPS.length)
+    .optional(),
 });
 export type SnapshotMember = z.infer<typeof SnapshotMemberSchema>;
 
@@ -71,7 +83,21 @@ export const ChimeMessageSchema = z.object({
 });
 export type ChimeMessage = z.infer<typeof ChimeMessageSchema>;
 
-export const ClientMessageSchema = z.discriminatedUnion('type', [TaskSetSchema, HelloSchema]);
+/**
+ * Set today's servings for one food group. An absolute count, not "+1", so a duplicated or
+ * replayed message cannot double-count.
+ */
+export const FoodSetSchema = z.object({
+  v: z.literal(1),
+  type: z.literal('food.set'),
+  id: z.string().min(1).max(64),
+  memberId: IdSchema,
+  group: z.enum(FOOD_GROUPS),
+  count: z.number().int().min(0).max(MAX_SERVINGS),
+});
+export type FoodSet = z.infer<typeof FoodSetSchema>;
+
+export const ClientMessageSchema = z.discriminatedUnion('type', [TaskSetSchema, HelloSchema, FoodSetSchema]);
 export type ClientMessage = z.infer<typeof ClientMessageSchema>;
 
 /** Server -> client. */

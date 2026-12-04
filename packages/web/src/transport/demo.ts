@@ -7,6 +7,10 @@ import {
   DEMO_HOUSEHOLD_NAME,
   DEMO_MEMBERS,
   DEMO_ROUTINES,
+  defaultFoodGoals,
+  type FoodCount,
+  type FoodPlan,
+  type FoodSet,
   formatDate,
   instancesFor,
   localDateOf,
@@ -17,6 +21,11 @@ import type { Transport, TransportHandlers } from './types';
 /** Browser demo mode (R2.12): fictional data, in memory, no server. */
 export class DemoTransport implements Transport {
   private completions: Completion[] = [];
+  private foodCounts: FoodCount[] = [];
+  // Same as the server's demo seed: the fictional kids track food groups.
+  private readonly foodPlans: Record<string, FoodPlan> = Object.fromEntries(
+    DEMO_MEMBERS.filter((m) => m.role === 'child').map((m) => [m.id, { enabled: true, band: '4-8' as const, goals: defaultFoodGoals('4-8') }]),
+  );
   private revision = 0;
   private h: TransportHandlers | null = null;
   private readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -44,6 +53,8 @@ export class DemoTransport implements Transport {
         routines: DEMO_ROUTINES,
         completions: this.completions,
         announcements: DEMO_ANNOUNCEMENTS,
+        foodPlans: this.foodPlans,
+        foodCounts: this.foodCounts,
       }),
     );
   }
@@ -58,6 +69,19 @@ export class DemoTransport implements Transport {
       this.completions = msg.done ? applyComplete(this.completions, c) : applyUndo(this.completions, c);
     }
     this.h?.onMessage({ v: 1, type: 'task.result', id: msg.id, ok: valid });
+    this.publish();
+  }
+
+  setFood(msg: FoodSet): void {
+    const localDate = this.today();
+    const ok = this.foodPlans[msg.memberId]?.enabled === true;
+    if (ok) {
+      this.foodCounts = [
+        ...this.foodCounts.filter((c) => !(c.memberId === msg.memberId && c.group === msg.group && c.localDate === localDate)),
+        { memberId: msg.memberId, group: msg.group, localDate, count: msg.count },
+      ];
+    }
+    this.h?.onMessage({ v: 1, type: 'task.result', id: msg.id, ok });
     this.publish();
   }
 

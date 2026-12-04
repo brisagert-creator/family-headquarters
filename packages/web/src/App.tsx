@@ -1,4 +1,5 @@
-import type { SnapshotMember, SnapshotTask } from '@family-hq/shared';
+import type { FoodGroup, SnapshotMember, SnapshotTask } from '@family-hq/shared';
+import { FoodRow } from './FoodRow';
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { playChime } from './audio';
 import { avatar, taskIcon } from './icons';
@@ -88,7 +89,14 @@ export function App({ transport, kiosk = false, onOpenDisplays, onOpenSettings }
             {state.connection === 'offline' ? 'Waiting for Family HQ…' : 'Loading…'}
           </div>
         ) : (
-          members.map((m) => <MemberCard key={m.id} member={m} onToggle={(t) => toggle(m, t)} />)
+          members.map((m) => (
+            <MemberCard
+              key={m.id}
+              member={m}
+              onToggle={(t) => toggle(m, t)}
+              onFood={(group, count) => transport.setFood({ v: 1, type: 'food.set', id: crypto.randomUUID(), memberId: m.id, group, count })}
+            />
+          ))
         )}
       </main>
 
@@ -182,7 +190,15 @@ function ProgressRing({ value, color }: { value: number; color: string }) {
   );
 }
 
-function MemberCard({ member, onToggle }: { member: SnapshotMember; onToggle: (t: SnapshotTask) => void }) {
+function MemberCard({
+  member,
+  onToggle,
+  onFood,
+}: {
+  member: SnapshotMember;
+  onToggle: (t: SnapshotTask) => void;
+  onFood: (group: FoodGroup, count: number) => void;
+}) {
   const done = member.tasks.filter((t) => t.done).length;
   const total = member.tasks.length;
   const allDone = total > 0 && done === total;
@@ -217,6 +233,7 @@ function MemberCard({ member, onToggle }: { member: SnapshotMember; onToggle: (t
           </li>
         ))}
       </ul>
+      {member.food && <FoodRow member={{ ...member, food: member.food }} onSet={onFood} />}
     </section>
   );
 }

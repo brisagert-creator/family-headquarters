@@ -1,5 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
+  type FoodCount,
+  type FoodGroup,
+  type FoodPlan,
+  FoodPlanSchema,
   type Completion,
   type Member,
   MemberSchema,
@@ -123,6 +127,46 @@ export class HouseholdRepo {
     this.db
       .prepare('INSERT INTO announcements (id, body, created_at) VALUES (?, ?, ?)')
       .run(a.id, a.body, createdAt);
+  }
+
+  listFoodPlans(): Record<string, FoodPlan> {
+    const out: Record<string, FoodPlan> = {};
+    for (const r of this.db.prepare('SELECT member_id, plan_json FROM food_plans').all()) {
+      const p = FoodPlanSchema.safeParse(JSON.parse(String(r['plan_json'])));
+      if (p.success) out[String(r['member_id'])] = p.data;
+    }
+    return out;
+  }
+
+  setFoodPlan(memberId: string, plan: FoodPlan): void {
+    this.db
+      .prepare(
+        'INSERT INTO food_plans (member_id, plan_json) VALUES (?, ?) ON CONFLICT(member_id) DO UPDATE SET plan_json = excluded.plan_json',
+      )
+      .run(memberId, JSON.stringify(plan));
+  }
+
+  listFoodCounts(localDate: string): FoodCount[] {
+    return this.db
+      .prepare('SELECT member_id, local_date, food_group, count FROM food_servings WHERE local_date = ?')
+      .all(localDate)
+      .map((r) => ({
+        memberId: String(r['member_id']),
+        localDate: String(r['local_date']),
+        group: String(r['food_group']) as FoodGroup,
+        count: Number(r['count']),
+      }));
+  }
+
+  /** Idempotent set. Returns true if the stored value changed. */
+  setFoodCount(c: FoodCount): boolean {
+    const r = this.db
+      .prepare(
+        `INSERT INTO food_servings (member_id, local_date, food_group, count) VALUES (?, ?, ?, ?)
+         ON CONFLICT(member_id, local_date, food_group) DO UPDATE SET count = excluded.count WHERE count != excluded.count`,
+      )
+      .run(c.memberId, c.localDate, c.group, c.count);
+    return Number(r.changes) > 0;
   }
 
   /** Removes every member (cascading to routines, tasks, completions) and every announcement. */

@@ -101,7 +101,8 @@ export function createAppServer(opts: AppOptions): AppServer {
         send(ws, service.snapshot());
         return;
       }
-      const r = service.setTask(msg);
+      // task.result doubles as the reply for food.set (same shape: id, ok, error).
+      const r = msg.type === 'food.set' ? service.setFood(msg) : service.setTask(msg);
       send(ws, {
         v: 1,
         type: 'task.result',

@@ -402,3 +402,31 @@ touch-controls { display: none !important; pointer-events: none !important; }
 .danger { color: #c0392b; }
 .announcements-admin { margin-top: 18px; max-width: 760px; }
 .keep-on { margin-top: 6px; font-size: 21px; gap: 12px; }
+
+/* ---------- food groups ---------- */
+.food { margin-top: 12px; padding-top: 10px; border-top: 2px dashed var(--line); flex: none; }
+.food-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.food-head .muted { font-size: 17px; }
+.food-chips { display: grid; grid-template-columns: repeat(5, minmax(56px, 1fr)); gap: 8px; }
+.food-chip {
+  min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 6px 2px; border-radius: 18px; border: 2px solid var(--line); background: var(--surface-2); color: var(--text);
+  font: inherit; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; transition: transform 0.1s ease, background 0.2s ease;
+}
+.food-chip:active { transform: scale(0.95); }
+.food-chip:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.food-chip.done { background: color-mix(in srgb, var(--member) 22%, var(--surface)); border-color: var(--member); }
+.food-icon { font-size: 30px; line-height: 1; }
+.food-count { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.food-goal { font-size: 15px; font-weight: 600; color: var(--text-muted); }
+.food-dots { display: flex; gap: 3px; min-height: 7px; }
+.food-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.food-dots i.on { background: var(--member); }
+.food-plan { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--surface-2); }
+.food-plan .switch-row { font-size: 21px; }
+.goal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.goal { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 18px; }
+.goal input { width: 64px; min-height: 48px; text-align: center; font: inherit; font-size: 22px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--text); }
+.food-plan select { min-height: 48px; font: inherit; font-size: 19px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--text); padding: 0 10px; }
+.fine-print { font-size: 15px; color: var(--text-muted); margin: 0; }
