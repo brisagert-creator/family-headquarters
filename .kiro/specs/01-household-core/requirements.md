@@ -37,3 +37,9 @@ Source for defaults: USDA MyPlate daily food-group amounts by age (Dietary Guide
 **R1.17** When a food chip is tapped, the system shall set that group's count for today to an absolute value (0-20), so a repeated or duplicated message cannot double-count.
 **R1.18** If a food update names a member without food tracking, an unknown group, or an out-of-range count, then the system shall reject it and change nothing.
 **R1.19** The system shall state that goals are general guidance and not medical advice.
+
+## Homework (added 2026-12-04, owner request)
+**R1.20** When a parent adds homework for a member (title 1-80 chars, subject from a fixed list, due date), the system shall show it on that member's card until it is done.
+**R1.21** The system shall label open homework as Overdue, Due today, Tomorrow, or its due day, and list overdue items first.
+**R1.22** When homework is marked done, the system shall show it as done for the rest of that day, then stop showing it. Marking done is absolute and idempotent, and works from any dashboard or the Hub.
+**R1.23** If a homework update names an unknown item, then the system shall change nothing.

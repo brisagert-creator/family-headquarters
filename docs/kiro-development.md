@@ -71,6 +71,11 @@ _None triggered yet._
 - Observed overnight: Family HQ was no longer running on the Hub the next afternoon (not stopped by the agent; cause unknown). There is no automatic relaunch yet; noted as a follow-up.
 - **Owner-found UI defect (2026-12-02):** "set time didn't work". Diagnosis via the MCP `get_scheduler_status` tool and the server log: four previews had been sent, but no setting had been saved. Reproducing the requests showed the API behaving correctly. Choosing "At set times" with no times was rejected (custom mode needs at least one time, R5.15), so the mode never changed and the times field (shown only in custom mode) never appeared. Time inputs also saved half-typed values, which were rejected. Fix: the screen keeps a local draft, validates it with the shared `ChimeConfigSchema`, saves only valid drafts (debounced), shows a hint otherwise, and uses an "Add time" control. The server-side rule was right; the UI design ignored it.
 
+## Homework (2026-12-04, owner idea)
+- Owner asked for "homework stuff" that is quick and good for the video. Spec 01 extended (R1.20-R1.23) first; same patterns as food: absolute `homework.set`, relayed over Cast, shared pure rules for what a card shows.
+- Migration 003 (homework table). The data-preservation property from migration 002 was generalized to "every later migration keeps v1 data", so it covers 003 automatically; no counterexample. Database backed up before the migration ran on the owner's data.
+- Adding homework is parent-only (consistent with R7.6: kids view and tick). The quick-add screen is designed for a phone.
+
 ## Food groups (2026-12-04, owner idea)
 - Problem: the owner asked for a per-kid food-group checklist ("3 veggies, 2 meats, 3 dairy or something like that") and to use the web for children's diet guidance.
 - Capability: web search for the source; spec 01 extended with R1.15-R1.19 before coding.

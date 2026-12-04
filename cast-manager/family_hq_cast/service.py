@@ -446,7 +446,7 @@ class CastService:
                 log.warning("dropped oversized receiver event")
                 return
             # Only well-known keys pass through; requestId etc. added by the Cast stack are dropped.
-            keys = ("v", "type", "id", "memberId", "taskId", "done", "group", "count")
+            keys = ("v", "type", "id", "memberId", "taskId", "done", "group", "count", "homeworkId")
             clean = {k: data[k] for k in keys if k in data}
             loop.create_task(sink(device_id, clean))
 

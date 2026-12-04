@@ -1,5 +1,6 @@
 import type { FoodGroup, SnapshotMember, SnapshotTask } from '@family-hq/shared';
 import { FoodRow } from './FoodRow';
+import { HomeworkList } from './HomeworkList';
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { playChime } from './audio';
 import { avatar, taskIcon } from './icons';
@@ -95,6 +96,7 @@ export function App({ transport, kiosk = false, onOpenDisplays, onOpenSettings }
               member={m}
               onToggle={(t) => toggle(m, t)}
               onFood={(group, count) => transport.setFood({ v: 1, type: 'food.set', id: crypto.randomUUID(), memberId: m.id, group, count })}
+              onHomework={(homeworkId, done) => transport.setHomework({ v: 1, type: 'homework.set', id: crypto.randomUUID(), homeworkId, done })}
             />
           ))
         )}
@@ -194,10 +196,12 @@ function MemberCard({
   member,
   onToggle,
   onFood,
+  onHomework,
 }: {
   member: SnapshotMember;
   onToggle: (t: SnapshotTask) => void;
   onFood: (group: FoodGroup, count: number) => void;
+  onHomework: (id: string, done: boolean) => void;
 }) {
   const done = member.tasks.filter((t) => t.done).length;
   const total = member.tasks.length;
@@ -233,6 +237,7 @@ function MemberCard({
           </li>
         ))}
       </ul>
+      {member.homework && <HomeworkList items={member.homework} onSet={onHomework} />}
       {member.food && <FoodRow member={{ ...member, food: member.food }} onSet={onFood} />}
     </section>
   );

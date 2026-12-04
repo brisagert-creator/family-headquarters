@@ -88,7 +88,12 @@ export class CastBridge {
       return;
     }
     const m = parsed.value;
-    const r = m.type === 'food.set' ? this.service.setFood(m) : this.service.setTask(m);
+    const r =
+      m.type === 'food.set'
+        ? this.service.setFood(m)
+        : m.type === 'homework.set'
+          ? this.service.setHomework(m)
+          : this.service.setTask(m);
     // On a change the 'change' listener publishes. Otherwise republish so the receiver can
     // drop its optimistic state (the receiver has no task.result channel).
     if (!(r.ok && r.changed)) this.publishSnapshot();

@@ -62,7 +62,7 @@ export function createAppServer(opts: AppOptions): AppServer {
   const parent = opts.auth ? parentGuard(opts.auth, opts.allowedOrigins ?? []) : undefined;
   if (opts.auth) app.use('/api/auth', authRouter(opts.auth, opts.allowedOrigins ?? []));
   if (opts.templates) app.use('/api/templates', templatesRouter(opts.templates));
-  if (opts.admin && parent) app.use('/api/admin', adminRouter(opts.admin, parent));
+  if (opts.admin && parent) app.use('/api/admin', adminRouter(opts.admin, parent, () => service.today()));
   if (opts.devices) app.use('/api/devices', deviceRouter({ ...opts.devices, ...(parent ? { guard: parent } : {}) }));
   if (opts.chimes) app.use('/api', schedulerRouter({ ...opts.chimes, ...(parent ? { guard: parent } : {}) }));
 
@@ -102,7 +102,8 @@ export function createAppServer(opts: AppOptions): AppServer {
         return;
       }
       // task.result doubles as the reply for food.set (same shape: id, ok, error).
-      const r = msg.type === 'food.set' ? service.setFood(msg) : service.setTask(msg);
+      const r =
+        msg.type === 'food.set' ? service.setFood(msg) : msg.type === 'homework.set' ? service.setHomework(msg) : service.setTask(msg);
       send(ws, {
         v: 1,
         type: 'task.result',

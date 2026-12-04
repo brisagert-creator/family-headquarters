@@ -3,6 +3,8 @@ import {
   AVATAR_KEYS,
   type FoodPlan,
   FoodPlanSchema,
+  type Homework,
+  HomeworkInputSchema,
   instantiateTemplate,
   type Member,
   MEMBER_ROLES,
@@ -171,6 +173,24 @@ export class HouseholdAdmin {
 
   foodPlans(): Record<string, FoodPlan> {
     return this.repo.listFoodPlans();
+  }
+
+  addHomework(input: unknown, now = new Date()): Homework {
+    const h = parse(HomeworkInputSchema, input);
+    if (!this.repo.listMembers().some((m) => m.id === h.memberId)) throw new AdminError('not_found', 'No such person.');
+    const item: Homework = { id: newId('h'), ...h, done: false, doneOn: null };
+    this.repo.insertHomework(item, now.toISOString());
+    this.service.changed();
+    return item;
+  }
+
+  listHomework(today: string): Homework[] {
+    return this.repo.listHomework(today);
+  }
+
+  removeHomework(id: string): void {
+    if (!this.repo.deleteHomework(id)) throw new AdminError('not_found', 'No such homework.');
+    this.service.changed();
   }
 
   setHouseholdName(name: unknown): string {

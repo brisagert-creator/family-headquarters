@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CHIME_SOUNDS } from '../chime/config';
 import { FOOD_GROUPS, MAX_SERVINGS } from '../food';
+import { SUBJECTS } from '../homework';
 import { IdSchema, LocalDateSchema, MEMBER_ROLES } from '../household/schemas';
 
 /** Cast custom messages are limited to 64 KiB; stay well under it. */
@@ -24,6 +25,19 @@ export const SnapshotMemberSchema = z.object({
   role: z.enum(MEMBER_ROLES),
   progress: z.number().min(0).max(1),
   tasks: z.array(SnapshotTaskSchema).max(100),
+  /** Open homework plus items finished today. Present only when there is any. */
+  homework: z
+    .array(
+      z.object({
+        id: IdSchema,
+        title: z.string().max(80),
+        subject: z.enum(SUBJECTS),
+        due: LocalDateSchema,
+        status: z.enum(['done', 'overdue', 'today', 'tomorrow', 'later']),
+      }),
+    )
+    .max(8)
+    .optional(),
   /** Present only when food tracking is on for this person. */
   food: z
     .array(
@@ -97,7 +111,17 @@ export const FoodSetSchema = z.object({
 });
 export type FoodSet = z.infer<typeof FoodSetSchema>;
 
-export const ClientMessageSchema = z.discriminatedUnion('type', [TaskSetSchema, HelloSchema, FoodSetSchema]);
+/** Mark homework done or not done. Absolute, so duplicates are harmless. */
+export const HomeworkSetSchema = z.object({
+  v: z.literal(1),
+  type: z.literal('homework.set'),
+  id: z.string().min(1).max(64),
+  homeworkId: IdSchema,
+  done: z.boolean(),
+});
+export type HomeworkSet = z.infer<typeof HomeworkSetSchema>;
+
+export const ClientMessageSchema = z.discriminatedUnion('type', [TaskSetSchema, HelloSchema, FoodSetSchema, HomeworkSetSchema]);
 export type ClientMessage = z.infer<typeof ClientMessageSchema>;
 
 /** Server -> client. */

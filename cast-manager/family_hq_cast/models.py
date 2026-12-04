@@ -19,7 +19,7 @@ MESSAGE_TYPES = ("ping", "capabilities", "chime-test", "display-test")
 
 # Relay (spec 03 "Receiver data path"): server -> receivers, and receiver -> server.
 PUBLISH_TYPES = frozenset({"snapshot", "chime"})
-EVENT_TYPES = frozenset({"hello", "task.set", "food.set"})
+EVENT_TYPES = frozenset({"hello", "task.set", "food.set", "homework.set"})
 MAX_RELAY_BYTES = 60_000  # Cast custom messages are limited to 64 KiB
 MAX_EVENT_BYTES = 4_000
 

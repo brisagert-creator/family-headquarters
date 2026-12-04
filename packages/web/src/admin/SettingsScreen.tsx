@@ -9,6 +9,7 @@ interface HouseholdView {
 
 const CARDS = [
   { route: '/family', icon: '👨‍👩‍👧', title: 'Family', text: 'People, routines, and announcements' },
+  { route: '/homework', icon: '📚', title: 'Homework', text: 'Add assignments with due dates' },
   { route: '/displays', icon: '📺', title: 'Displays', text: 'Put Family HQ on a Nest Hub' },
   { route: '/chimes', icon: '🔔', title: 'Chimes', text: 'Hourly sounds and quiet hours' },
   { route: '/setup', icon: '✨', title: 'Set up again', text: 'Start over with suggestions for your household' },

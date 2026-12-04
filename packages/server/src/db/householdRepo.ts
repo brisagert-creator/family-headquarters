@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
+  type Homework,
   type FoodCount,
   type FoodGroup,
   type FoodPlan,
@@ -167,6 +168,41 @@ export class HouseholdRepo {
       )
       .run(c.memberId, c.localDate, c.group, c.count);
     return Number(r.changes) > 0;
+  }
+
+  /** Open homework, plus items finished on `today` (what dashboards can show). */
+  listHomework(today: string): Homework[] {
+    return this.db
+      .prepare('SELECT id, member_id, title, subject, due_date, done, done_on FROM homework WHERE done = 0 OR done_on = ? ORDER BY due_date, created_at')
+      .all(today)
+      .map((r) => ({
+        id: String(r['id']),
+        memberId: String(r['member_id']),
+        title: String(r['title']),
+        subject: String(r['subject']) as Homework['subject'],
+        due: String(r['due_date']),
+        done: Number(r['done']) === 1,
+        doneOn: r['done_on'] == null ? null : String(r['done_on']),
+      }));
+  }
+
+  insertHomework(h: Homework, createdAt: string): void {
+    this.db
+      .prepare('INSERT INTO homework (id, member_id, title, subject, due_date, done, done_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(h.id, h.memberId, h.title, h.subject, h.due, h.done ? 1 : 0, h.doneOn, createdAt);
+  }
+
+  /** Idempotent. Returns null if the item doesn't exist, else whether anything changed. */
+  setHomeworkDone(id: string, done: boolean, today: string): boolean | null {
+    const row = this.db.prepare('SELECT done FROM homework WHERE id = ?').get(id);
+    if (!row) return null;
+    if ((Number(row['done']) === 1) === done) return false;
+    this.db.prepare('UPDATE homework SET done = ?, done_on = ? WHERE id = ?').run(done ? 1 : 0, done ? today : null, id);
+    return true;
+  }
+
+  deleteHomework(id: string): boolean {
+    return Number(this.db.prepare('DELETE FROM homework WHERE id = ?').run(id).changes) > 0;
   }
 
   /** Removes every member (cascading to routines, tasks, completions) and every announcement. */

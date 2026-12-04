@@ -57,7 +57,8 @@ describe('migration 002 (food) preserves existing data (P6.1, R6.8)', () => {
         for (const [k, v] of Object.entries(h.settings)) db.prepare('INSERT INTO settings VALUES (?, ?)').run(k, JSON.stringify(v));
 
         const before = dump(db, V1_TABLES);
-        expect(migrate(db, migrations)).toEqual([2]);
+        // Every later migration (002 food, 003 homework, ...) must keep v1 data intact.
+        expect(migrate(db, migrations)).toEqual(migrations.slice(1).map((m) => m.version));
         expect(dump(db, V1_TABLES)).toEqual(before);
         expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
         expect(db.prepare('PRAGMA integrity_check').get()?.['integrity_check']).toBe('ok');
@@ -66,10 +67,15 @@ describe('migration 002 (food) preserves existing data (P6.1, R6.8)', () => {
         expect(() => db.prepare('INSERT INTO food_servings VALUES (?, ?, ?, ?)').run('m0', '2026-01-01', 'candy', 1)).toThrow();
         expect(() => db.prepare('INSERT INTO food_servings VALUES (?, ?, ?, ?)').run('m0', '2026-01-01', 'fruit', 21)).toThrow();
         expect(() => db.prepare('INSERT INTO food_servings VALUES (?, ?, ?, ?)').run('nobody', '2026-01-01', 'fruit', 1)).toThrow();
-        // Deleting a member cascades to its food rows only.
+        // Homework table constraints.
+        expect(() => db.prepare("INSERT INTO homework VALUES ('h1','m0','T','gym','2026-01-01',0,NULL,'x')").run()).toThrow();
+        expect(() => db.prepare("INSERT INTO homework VALUES ('h1','m0','','math','2026-01-01',0,NULL,'x')").run()).toThrow();
+        db.prepare("INSERT INTO homework VALUES ('h1','m0','Worksheet','math','2026-01-01',0,NULL,'x')").run();
+        // Deleting a member cascades to its food and homework rows only.
         db.prepare('INSERT INTO food_servings VALUES (?, ?, ?, ?)').run('m0', '2026-01-01', 'fruit', 2);
         db.prepare('DELETE FROM members WHERE id = ?').run('m0');
         expect(db.prepare('SELECT COUNT(*) AS n FROM food_servings').get()?.['n']).toBe(0);
+        expect(db.prepare('SELECT COUNT(*) AS n FROM homework').get()?.['n']).toBe(0);
       }),
       { numRuns: 60 },
     );

@@ -7,8 +7,10 @@ import {
   formatDate,
   instancesFor,
   localDateOf,
+  addDays,
   defaultFoodGoals,
   type FoodSet,
+  type HomeworkSet,
   type Snapshot,
   type TaskSet,
 } from '@family-hq/shared';
@@ -55,7 +57,16 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
       announcements: this.repo.listAnnouncements(),
       foodPlans: this.repo.listFoodPlans(),
       foodCounts: this.repo.listFoodCounts(localDate),
+      homework: this.repo.listHomework(localDate),
     });
+  }
+
+  /** Mark homework done/undone (from any dashboard or the Hub). Unknown ids change nothing. */
+  setHomework(msg: Pick<HomeworkSet, 'homeworkId' | 'done'>): SetTaskResult {
+    const changed = this.repo.setHomeworkDone(msg.homeworkId, msg.done, this.today());
+    if (changed === null) return { ok: false, error: 'not_found' };
+    if (changed) this.emit('change');
+    return { ok: true, changed };
   }
 
   /**
@@ -99,6 +110,12 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
       for (const m of DEMO_MEMBERS.filter((x) => x.role === 'child')) {
         this.repo.setFoodPlan(m.id, { enabled: true, band: '4-8', goals: defaultFoodGoals('4-8') });
       }
+      // Fictional homework, dated relative to today so the demo always looks current.
+      const today = localDateOf(this.now(), this.opts.timeZone);
+      const plus = (n: number) => formatDate(addDays(today, n));
+      this.repo.insertHomework({ id: 'h-demo-1', memberId: 'm-alex', title: 'Spelling words', subject: 'writing', due: plus(0), done: false, doneOn: null }, createdAt);
+      this.repo.insertHomework({ id: 'h-demo-2', memberId: 'm-alex', title: 'Math worksheet p. 12', subject: 'math', due: plus(1), done: false, doneOn: null }, createdAt);
+      this.repo.insertHomework({ id: 'h-demo-3', memberId: 'm-sam', title: 'Read 20 minutes', subject: 'reading', due: plus(0), done: false, doneOn: null }, createdAt);
       // Persisted, so the "Demo" label survives restarts (found in a local smoke run).
       this.repo.setSetting('demo_seeded', true);
     });

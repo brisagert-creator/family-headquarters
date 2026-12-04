@@ -7,7 +7,10 @@ import {
   DEMO_HOUSEHOLD_NAME,
   DEMO_MEMBERS,
   DEMO_ROUTINES,
+  addDays,
   defaultFoodGoals,
+  type Homework,
+  type HomeworkSet,
   type FoodCount,
   type FoodPlan,
   type FoodSet,
@@ -22,6 +25,15 @@ import type { Transport, TransportHandlers } from './types';
 export class DemoTransport implements Transport {
   private completions: Completion[] = [];
   private foodCounts: FoodCount[] = [];
+  private homework: Homework[] = (() => {
+    const today = localDateOf(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const plus = (n: number) => formatDate(addDays(today, n));
+    return [
+      { id: 'h-demo-1', memberId: 'm-alex', title: 'Spelling words', subject: 'writing', due: plus(0), done: false, doneOn: null },
+      { id: 'h-demo-2', memberId: 'm-alex', title: 'Math worksheet p. 12', subject: 'math', due: plus(1), done: false, doneOn: null },
+      { id: 'h-demo-3', memberId: 'm-sam', title: 'Read 20 minutes', subject: 'reading', due: plus(0), done: false, doneOn: null },
+    ];
+  })();
   // Same as the server's demo seed: the fictional kids track food groups.
   private readonly foodPlans: Record<string, FoodPlan> = Object.fromEntries(
     DEMO_MEMBERS.filter((m) => m.role === 'child').map((m) => [m.id, { enabled: true, band: '4-8' as const, goals: defaultFoodGoals('4-8') }]),
@@ -55,6 +67,7 @@ export class DemoTransport implements Transport {
         announcements: DEMO_ANNOUNCEMENTS,
         foodPlans: this.foodPlans,
         foodCounts: this.foodCounts,
+        homework: this.homework,
       }),
     );
   }
@@ -69,6 +82,14 @@ export class DemoTransport implements Transport {
       this.completions = msg.done ? applyComplete(this.completions, c) : applyUndo(this.completions, c);
     }
     this.h?.onMessage({ v: 1, type: 'task.result', id: msg.id, ok: valid });
+    this.publish();
+  }
+
+  setHomework(msg: HomeworkSet): void {
+    const today = this.today();
+    const ok = this.homework.some((h) => h.id === msg.homeworkId);
+    this.homework = this.homework.map((h) => (h.id === msg.homeworkId ? { ...h, done: msg.done, doneOn: msg.done ? today : null } : h));
+    this.h?.onMessage({ v: 1, type: 'task.result', id: msg.id, ok });
     this.publish();
   }
 

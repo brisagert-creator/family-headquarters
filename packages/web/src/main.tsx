@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { FamilyScreen } from './admin/FamilyScreen';
+import { HomeworkScreen } from './admin/HomeworkScreen';
 import { Onboarding } from './admin/Onboarding';
 import { ParentGate } from './admin/ParentGate';
 import { SettingsScreen } from './admin/SettingsScreen';
@@ -26,7 +27,7 @@ function useHashRoute(): [string, (r: string) => void] {
   return [route, (r) => (location.hash = r)];
 }
 
-const PARENT_SCREENS = ['/settings', '/family', '/setup', '/displays', '/chimes'];
+const PARENT_SCREENS = ['/settings', '/family', '/setup', '/displays', '/chimes', '/homework'];
 
 function Root() {
   const [route, go] = useHashRoute();
@@ -51,6 +52,7 @@ function Root() {
           {screen === '/setup' && <Onboarding onDone={home} onCancel={toSettings} />}
           {screen === '/displays' && <DevicesScreen onBack={home} />}
           {screen === '/chimes' && <ChimesScreen onBack={toSettings} />}
+          {screen === '/homework' && <HomeworkScreen onBack={toSettings} />}
         </ParentGate>
       )}
     </>

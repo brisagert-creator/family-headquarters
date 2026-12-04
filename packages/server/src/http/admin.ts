@@ -10,7 +10,7 @@ const STATUS: Record<AdminError['code'], number> = {
 };
 
 /** /api/admin: parent-only household management. */
-export function adminRouter(admin: HouseholdAdmin, guard: RequestHandler): Router {
+export function adminRouter(admin: HouseholdAdmin, guard: RequestHandler, today: () => string = () => new Date().toISOString().slice(0, 10)): Router {
   const r = Router();
   r.use(guard);
   r.use(express.json({ limit: '32kb' }));
@@ -41,6 +41,9 @@ export function adminRouter(admin: HouseholdAdmin, guard: RequestHandler): Route
   r.post('/members/:id/routines', handle((req) => admin.addRoutine(id(req), body(req)['templateKey'])));
   r.delete('/routines/:id', handle((req) => admin.removeRoutine(id(req))));
   r.put('/members/:id/food', handle((req) => admin.setFoodPlan(id(req), req.body)));
+  r.get('/homework', handle(() => admin.listHomework(today())));
+  r.post('/homework', handle((req) => admin.addHomework(req.body)));
+  r.delete('/homework/:id', handle((req) => admin.removeHomework(id(req))));
   r.post('/announcements', handle((req) => admin.addAnnouncement(body(req)['body'])));
   r.delete('/announcements/:id', handle((req) => admin.removeAnnouncement(id(req))));
 

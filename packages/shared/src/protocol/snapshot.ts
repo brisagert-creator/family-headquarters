@@ -1,4 +1,5 @@
 import { FOOD_GROUPS, type FoodCount, type FoodPlan } from '../food';
+import { type Homework, homeworkStatus, visibleHomework } from '../homework';
 import { completionKey, instancesFor, progress } from '../household/logic';
 import type { Completion, Member, Routine } from '../household/schemas';
 import type { Snapshot, SnapshotMember } from './messages';
@@ -18,6 +19,8 @@ export interface SnapshotInput {
   foodPlans?: Readonly<Record<string, FoodPlan>>;
   /** Today's servings. */
   foodCounts?: readonly FoodCount[];
+  /** Homework items (any member); the builder picks what each card shows. */
+  homework?: readonly Homework[];
 }
 
 /** Pure: today's view of the household. Used by the server and by browser demo mode. */
@@ -45,7 +48,15 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
             input.foodCounts?.find((c) => c.memberId === m.id && c.group === group && c.localDate === input.localDate)?.count ?? 0,
         }))
       : undefined;
+    const hw = visibleHomework(input.homework ?? [], m.id, input.localDate).map((h) => ({
+      id: h.id,
+      title: h.title,
+      subject: h.subject,
+      due: h.due,
+      status: homeworkStatus(h, input.localDate),
+    }));
     return {
+      ...(hw.length ? { homework: hw } : {}),
       id: m.id,
       displayName: m.displayName,
       avatar: m.avatar,

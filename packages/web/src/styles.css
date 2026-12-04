@@ -430,3 +430,26 @@ touch-controls { display: none !important; pointer-events: none !important; }
 .goal input { width: 64px; min-height: 48px; text-align: center; font: inherit; font-size: 22px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--text); }
 .food-plan select { min-height: 48px; font: inherit; font-size: 19px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--text); padding: 0 10px; }
 .fine-print { font-size: 15px; color: var(--text-muted); margin: 0; }
+
+/* ---------- homework ---------- */
+.homework { margin-top: 12px; padding-top: 10px; border-top: 2px dashed var(--line); flex: none; }
+.homework-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hw-item {
+  width: 100%; min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); color: var(--text);
+  font: inherit; font-size: 21px; font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.hw-item:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.hw-icon { font-size: 28px; flex: none; }
+.hw-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hw-due { flex: none; font-size: 16px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface); color: var(--text-muted); }
+.hw-today .hw-due { background: #ffe8c2; color: #5a3a00; }
+.hw-overdue { border-color: #e5484d; }
+.hw-overdue .hw-due { background: #fde2e1; color: #7a1d1a; }
+.hw-done { background: var(--done-bg); border-color: transparent; color: var(--done-text); }
+.hw-done .hw-title { text-decoration: line-through; text-decoration-thickness: 3px; }
+.hw-done .task-check { background: var(--member); border-color: var(--member); color: #fff; }
+.hw-item .task-check { width: 36px; height: 36px; font-size: 22px; }
+.homework-add, .homework-open { max-width: 860px; margin-bottom: 18px; }
+.homework-add .swatches .choice { min-height: 52px; }
+.date-pick { min-height: 52px; padding: 0 10px; font: inherit; font-size: 19px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); color: var(--text); }

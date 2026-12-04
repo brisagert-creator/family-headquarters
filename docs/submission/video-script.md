@@ -21,3 +21,12 @@ Format: screen capture of the PC plus a phone camera on the Nest Hub. Times are 
 - [ ] Chime preview with sound audible on the recording
 - [ ] Kiro MCP tool calls (real session)
 - [ ] Use only the fictional demo names or freshly made-up ones; no real family names on screen
+
+## Ideas to consider for the video (owner, 2026-12-04)
+Not built yet; mention as "what's next" or build if time allows.
+- **Stars and streaks for kids** ("5 days in a row with every task done"): motivating and very visual on the Hub.
+- **"What's for dinner" widget**: pairs with the food groups.
+
+## New footage since the first draft
+- **Homework**: a parent adds "Math worksheet, due tomorrow" from a phone (Settings → Homework); it appears on the kid's card on the Hub; the kid taps it done.
+- **Food groups**: the kid taps 🥦 after dinner and the chip fills; "All groups done! 🌈".
