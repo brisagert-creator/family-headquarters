@@ -1,4 +1,4 @@
-import { defaultFoodGoals, FOOD_GROUPS, MAX_SERVINGS } from '@family-hq/shared';
+import { defaultFoodGoals, defaultFoodPlan, FOOD_GROUPS, MAX_SERVINGS } from '@family-hq/shared';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CastBridge } from '../cast/bridge';
@@ -13,7 +13,7 @@ describe('food tracking', () => {
     expect(snap.members.find((m) => m.id === 'm-new')?.food?.length).toBe(5);
     expect(snap.members.find((m) => m.id === 'm-adult')?.food).toBeUndefined();
     expect(service.setFood({ memberId: 'm-new', group: 'veg', count: 1 }).ok).toBe(true);
-    repo.setFoodPlan('m-new', { enabled: false, band: '4-8', goals: defaultFoodGoals('4-8') });
+    repo.setFoodPlan('m-new', defaultFoodPlan('4-8', false));
     snap = service.snapshot();
     expect(snap.members.find((m) => m.id === 'm-new')?.food).toBeUndefined();
     expect(service.setFood({ memberId: 'm-new', group: 'veg', count: 2 }).ok).toBe(false);
@@ -86,5 +86,35 @@ describe('food tracking', () => {
     const food = service.snapshot().members.find((m) => m.id === 'm-alex')?.food ?? [];
     expect(food.find((f) => f.group === 'dairy')?.count).toBe(1);
     expect(food.find((f) => f.group === 'fruit')?.count).toBe(0);
+  });
+});
+
+describe('sweets and over-goal highlights', () => {
+  const alex = (service: ReturnType<typeof makeService>['service']) => service.snapshot().members.find((m) => m.id === 'm-alex');
+
+  it('R1.24 sweets start at 0 with the default limit and become at-limit, then over', () => {
+    const { service } = makeService();
+    expect(alex(service)?.sweets).toEqual({ count: 0, limit: 3, level: 'ok' });
+    expect(service.setFood({ memberId: 'm-alex', group: 'sweets', count: 3 }).ok).toBe(true);
+    expect(alex(service)?.sweets).toEqual({ count: 3, limit: 3, level: 'at-limit' });
+    service.setFood({ memberId: 'm-alex', group: 'sweets', count: 4 });
+    expect(alex(service)?.sweets?.level).toBe('over');
+  });
+
+  it('R1.25 groups get warnAbove from the over-percent; vegetables never warn', () => {
+    const { service } = makeService();
+    const food = alex(service)?.food ?? [];
+    const fruit = food.find((f) => f.group === 'fruit');
+    expect(fruit?.warnAbove).toBe(Math.floor((fruit?.goal ?? 0) * 1.5));
+    expect(food.find((f) => f.group === 'veg')?.warnAbove).toBeNull();
+  });
+
+  it('R1.26 a plan saved before sweets existed still loads with defaults', () => {
+    const { service, repo } = makeService();
+    repo.setFoodPlan('m-sam', { ...defaultFoodPlan('9-13'), sweetsLimit: 1, overPercent: 20 });
+    const sam = service.snapshot().members.find((m) => m.id === 'm-sam');
+    expect(sam?.sweets?.limit).toBe(1);
+    const fruit = sam?.food?.find((f) => f.group === 'fruit');
+    expect(fruit?.warnAbove).toBe(Math.floor((fruit?.goal ?? 0) * 1.2));
   });
 });

@@ -2,7 +2,9 @@ import {
   AGE_BANDS,
   type AgeBand,
   AVATAR_KEYS,
+  DEFAULT_OVER_PERCENT,
   defaultFoodGoals,
+  defaultFoodPlan,
   FOOD_GROUP_INFO,
   FOOD_GROUPS,
   type FoodGoals,
@@ -13,6 +15,7 @@ import {
   PROFILE_COLORS,
   type Recurrence,
   type Routine,
+  SWEETS_INFO,
   TEMPLATE_CATEGORIES,
   type TemplatePack,
 } from '@family-hq/shared';
@@ -33,7 +36,7 @@ interface HouseholdView {
 const BAND_LABEL: Record<AgeBand, string> = { '2-3': 'Ages 2-3', '4-8': 'Ages 4-8', '9-13': 'Ages 9-13', '14-18': 'Ages 14-18' };
 
 function FoodPlanEditor({ plan, onSave }: { plan: FoodPlan | undefined; onSave: (p: FoodPlan) => void }) {
-  const current: FoodPlan = plan ?? { enabled: false, band: '4-8', goals: defaultFoodGoals('4-8') };
+  const current: FoodPlan = plan ?? defaultFoodPlan('4-8', false);
   const [goals, setGoals] = useState<FoodGoals>(current.goals);
   useEffect(() => setGoals(plan?.goals ?? defaultFoodGoals('4-8')), [plan]);
   return (
@@ -75,6 +78,46 @@ function FoodPlanEditor({ plan, onSave }: { plan: FoodPlan | undefined; onSave: 
               </label>
             ))}
           </div>
+          <div className="goal-grid">
+            <label className="goal" title={`One tap = ${SWEETS_INFO.serving}`}>
+              <span aria-hidden="true">{SWEETS_INFO.icon}</span>
+              <input
+                type="number"
+                min={0}
+                max={10}
+                aria-label="Sweets limit per day"
+                defaultValue={current.sweetsLimit}
+                key={`s${current.sweetsLimit}`}
+                onBlur={(e) => {
+                  const v = Math.max(0, Math.min(10, Math.round(Number(e.target.value) || 0)));
+                  if (v !== current.sweetsLimit) onSave({ ...current, goals, sweetsLimit: v });
+                }}
+              />
+              <span className="muted">Sweets limit</span>
+            </label>
+            <label className="goal" title="A group is highlighted as 'Lots!' when it goes this many percent past its goal. Vegetables never warn.">
+              <span aria-hidden="true">⚠️</span>
+              <input
+                type="number"
+                min={10}
+                max={300}
+                step={10}
+                aria-label="Highlight a group when this percent over its goal"
+                defaultValue={current.overPercent}
+                key={`o${current.overPercent}`}
+                onBlur={(e) => {
+                  const v = Math.max(10, Math.min(300, Math.round(Number(e.target.value) || DEFAULT_OVER_PERCENT)));
+                  if (v !== current.overPercent) onSave({ ...current, goals, overPercent: v });
+                }}
+              />
+              <span className="muted">% over</span>
+            </label>
+          </div>
+          <p className="fine-print">
+            Sweets: one tap is one small treat (about 2 tsp, 8 g added sugar). The default limit of 3 stays under the American Heart
+            Association's 25 g a day for ages 2-18 (none under 2). "% over" highlights a group as "Lots!" once it passes its goal by that
+            much; MyPlate amounts are targets, not maximums, so this threshold is your choice. Vegetables never warn.
+          </p>
           <p className="fine-print">
             Goals are taps per day: ½ cup fruit or veg, 1 oz grains or protein, 1 cup dairy. Defaults follow USDA MyPlate for the age band
             (the lower amount where boys' and girls' amounts differ). General guidance, not medical advice; follow your child's doctor.

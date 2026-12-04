@@ -1,4 +1,4 @@
-import { FOOD_GROUPS, type FoodCount, type FoodPlan } from '../food';
+import { FOOD_GROUPS, type FoodCount, type FoodGroup, type FoodPlan, sweetsLevel, warnAbove } from '../food';
 import { type Homework, homeworkStatus, visibleHomework } from '../homework';
 import { completionKey, instancesFor, progress } from '../household/logic';
 import type { Completion, Member, Routine } from '../household/schemas';
@@ -40,13 +40,19 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
       }
     }
     const plan = input.foodPlans?.[m.id];
+    const countFor = (group: FoodGroup) =>
+      input.foodCounts?.find((c) => c.memberId === m.id && c.group === group && c.localDate === input.localDate)?.count ?? 0;
     const food = plan?.enabled
       ? FOOD_GROUPS.map((group) => ({
           group,
           goal: plan.goals[group],
-          count:
-            input.foodCounts?.find((c) => c.memberId === m.id && c.group === group && c.localDate === input.localDate)?.count ?? 0,
+          warnAbove: warnAbove(group, plan.goals[group], plan.overPercent),
+          count: countFor(group),
         }))
+      : undefined;
+    const sweetsCount = plan?.enabled ? countFor('sweets') : 0;
+    const sweets = plan?.enabled
+      ? { count: sweetsCount, limit: plan.sweetsLimit, level: sweetsLevel(sweetsCount, plan.sweetsLimit) }
       : undefined;
     const hw = visibleHomework(input.homework ?? [], m.id, input.localDate).map((h) => ({
       id: h.id,
@@ -63,6 +69,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
       color: m.color,
       role: m.role,
       ...(food ? { food } : {}),
+      ...(sweets ? { sweets } : {}),
       progress: progress(instances, input.completions),
       tasks: instances.slice(0, 100).map((i) => {
         const info = titles.get(i.taskId);

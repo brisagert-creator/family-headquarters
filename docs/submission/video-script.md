@@ -30,3 +30,4 @@ Not built yet; mention as "what's next" or build if time allows.
 ## New footage since the first draft
 - **Homework**: a parent adds "Math worksheet, due tomorrow" from a phone (Settings → Homework); it appears on the kid's card on the Hub; the kid taps it done.
 - **Food groups**: the kid taps 🥦 after dinner and the chip fills; "All groups done! 🌈".
+- **Sweets limit**: tap 🍬 up to the limit (amber "At limit"), then once more (red "Too many!"). Keep tapping 🍎 past the goal to show the "Lots!" flag.

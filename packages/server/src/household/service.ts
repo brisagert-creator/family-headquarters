@@ -8,7 +8,7 @@ import {
   instancesFor,
   localDateOf,
   addDays,
-  defaultFoodGoals,
+  defaultFoodPlan,
   type FoodPlan,
   type FoodSet,
   type HomeworkSet,
@@ -109,7 +109,7 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
       for (const a of DEMO_ANNOUNCEMENTS) this.repo.insertAnnouncement(a, createdAt);
       // Fictional kids (Alex and Sam) track food groups in the demo.
       for (const m of DEMO_MEMBERS.filter((x) => x.role === 'child')) {
-        this.repo.setFoodPlan(m.id, { enabled: true, band: '4-8', goals: defaultFoodGoals('4-8') });
+        this.repo.setFoodPlan(m.id, defaultFoodPlan('4-8'));
       }
       // Fictional homework, dated relative to today so the demo always looks current.
       const today = localDateOf(this.now(), this.opts.timeZone);
@@ -141,7 +141,7 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
     const saved = this.repo.listFoodPlans();
     const out: Record<string, FoodPlan> = {};
     for (const m of this.repo.listMembers()) {
-      const plan = saved[m.id] ?? (m.role === 'child' ? { enabled: true, band: '4-8' as const, goals: defaultFoodGoals('4-8') } : undefined);
+      const plan = saved[m.id] ?? (m.role === 'child' ? defaultFoodPlan('4-8') : undefined);
       if (plan) out[m.id] = plan;
     }
     return out;

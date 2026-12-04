@@ -43,3 +43,10 @@ Source for defaults: USDA MyPlate daily food-group amounts by age (Dietary Guide
 **R1.21** The system shall label open homework as Overdue, Due today, Tomorrow, or its due day, and list overdue items first.
 **R1.22** When homework is marked done, the system shall show it as done for the rest of that day, then stop showing it. Marking done is absolute and idempotent, and works from any dashboard or the Hub.
 **R1.23** If a homework update names an unknown item, then the system shall change nothing.
+
+## Sweets and "too much" highlights (added 2026-12-04, owner request)
+Source for the sweets default: American Heart Association scientific statement (2016), children 2-18 at most 25 g (about 6 tsp) of added sugar a day, none under age 2.
+
+**R1.24** Where food tracking is on, the system shall show a sweets counter (one tap is one small treat, about 8 g added sugar) with a per-member daily limit (0-10, default 3), and shall mark it at-limit when the count equals the limit and over when it exceeds it.
+**R1.25** The system shall let a member tap any food group as many times as they like, and shall highlight a group as "Lots!" when its count exceeds its goal by more than a household percentage (10-300, default 50). Vegetables never get this highlight.
+**R1.26** A food plan saved before sweets existed shall still load, using the default limit and percentage.

@@ -407,7 +407,7 @@ touch-controls { display: none !important; pointer-events: none !important; }
 .food { margin-top: 12px; padding-top: 10px; border-top: 2px dashed var(--line); flex: none; }
 .food-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
 .food-head .muted { font-size: 17px; }
-.food-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.food-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .food-chip { min-width: 0; }
 .food-chip {
   min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -418,6 +418,9 @@ touch-controls { display: none !important; pointer-events: none !important; }
 .food-chip:active { transform: scale(0.95); }
 .food-chip:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
 .food-chip.done { background: color-mix(in srgb, var(--member) 22%, var(--surface)); border-color: var(--member); }
+.food-chip.warn { background: color-mix(in srgb, #f5a623 28%, var(--surface)); border-color: #b86e00; border-style: dashed; }
+.food-chip.over { background: color-mix(in srgb, #e5484d 26%, var(--surface)); border-color: #c4232a; border-style: double; border-width: 4px; }
+.food-note { font-size: 15px; font-weight: 800; line-height: 1; }
 .food-icon { font-size: 30px; line-height: 1; }
 .food-count { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .food-goal { font-size: 15px; font-weight: 600; color: var(--text-muted); }

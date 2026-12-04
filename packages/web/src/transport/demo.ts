@@ -8,7 +8,7 @@ import {
   DEMO_MEMBERS,
   DEMO_ROUTINES,
   addDays,
-  defaultFoodGoals,
+  defaultFoodPlan,
   type Homework,
   type HomeworkSet,
   type FoodCount,
@@ -36,7 +36,7 @@ export class DemoTransport implements Transport {
   })();
   // Same as the server's demo seed: the fictional kids track food groups.
   private readonly foodPlans: Record<string, FoodPlan> = Object.fromEntries(
-    DEMO_MEMBERS.filter((m) => m.role === 'child').map((m) => [m.id, { enabled: true, band: '4-8' as const, goals: defaultFoodGoals('4-8') }]),
+    DEMO_MEMBERS.filter((m) => m.role === 'child').map((m) => [m.id, defaultFoodPlan('4-8')]),
   );
   private revision = 0;
   private h: TransportHandlers | null = null;

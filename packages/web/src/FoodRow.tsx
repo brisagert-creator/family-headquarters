@@ -1,4 +1,4 @@
-import { FOOD_GROUP_INFO, type FoodGroup, MAX_SERVINGS, type SnapshotMember } from '@family-hq/shared';
+import { FOOD_GROUP_INFO, type FoodGroup, MAX_SERVINGS, SWEETS_INFO, type SnapshotMember, sweetsLevel } from '@family-hq/shared';
 import { useEffect, useRef, useState } from 'react';
 
 type Food = NonNullable<SnapshotMember['food']>;
@@ -24,13 +24,15 @@ export function FoodRow({
   useEffect(() => {
     setPending((p) => {
       const next = { ...p };
-      for (const f of member.food) {
+      const server: { group: FoodGroup; count: number }[] = [...member.food];
+      if (member.sweets) server.push({ group: 'sweets', count: member.sweets.count });
+      for (const f of server) {
         const local = next[f.group];
         if (local && (local.count === f.count || Date.now() - local.at > PENDING_MS)) delete next[f.group];
       }
       return next;
     });
-  }, [member.food]);
+  }, [member.food, member.sweets]);
 
   const countOf = (group: FoodGroup, server: number) => pending[group]?.count ?? server;
   const change = (group: FoodGroup, server: number, delta: number) => {
@@ -51,26 +53,71 @@ export function FoodRow({
         </span>
       </div>
       <div className="food-chips">
-        {member.food.map((f) => (
-          <FoodChip
-            key={f.group}
-            group={f.group}
-            count={countOf(f.group, f.count)}
-            goal={f.goal}
-            onAdd={() => change(f.group, f.count, +1)}
-            onRemove={() => change(f.group, f.count, -1)}
-          />
-        ))}
+        {member.food.map((f) => {
+          const count = countOf(f.group, f.count);
+          const lots = f.warnAbove != null && count > f.warnAbove;
+          return (
+            <FoodChip
+              key={f.group}
+              group={f.group}
+              count={count}
+              goal={f.goal}
+              state={lots ? 'over' : count >= f.goal && f.goal > 0 ? 'done' : 'ok'}
+              note={lots ? 'Lots!' : undefined}
+              onAdd={() => change(f.group, f.count, +1)}
+              onRemove={() => change(f.group, f.count, -1)}
+            />
+          );
+        })}
+        {member.sweets ? (
+          (() => {
+            const s = member.sweets;
+            const count = countOf('sweets', s.count);
+            const level = sweetsLevel(count, s.limit);
+            return (
+              <FoodChip
+                group="sweets"
+                count={count}
+                goal={s.limit}
+                limit
+                state={level === 'over' ? 'over' : level === 'at-limit' ? 'warn' : 'ok'}
+                note={level === 'over' ? 'Too many!' : level === 'at-limit' ? 'At limit' : undefined}
+                onAdd={() => change('sweets', s.count, +1)}
+                onRemove={() => change('sweets', s.count, -1)}
+              />
+            );
+          })()
+        ) : null}
       </div>
     </div>
   );
 }
 
-function FoodChip({ group, count, goal, onAdd, onRemove }: { group: FoodGroup; count: number; goal: number; onAdd: () => void; onRemove: () => void }) {
-  const info = FOOD_GROUP_INFO[group];
+type ChipState = 'ok' | 'done' | 'warn' | 'over';
+
+function FoodChip({
+  group,
+  count,
+  goal,
+  state,
+  note,
+  limit = false,
+  onAdd,
+  onRemove,
+}: {
+  group: FoodGroup;
+  count: number;
+  goal: number;
+  state: ChipState;
+  note?: string | undefined;
+  /** True when `goal` is a limit (sweets) rather than a target. */
+  limit?: boolean;
+  onAdd: () => void;
+  onRemove: () => void;
+}) {
+  const info = group === 'sweets' ? SWEETS_INFO : FOOD_GROUP_INFO[group];
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef(false);
-  const done = goal > 0 && count >= goal;
 
   const down = () => {
     held.current = false;
@@ -87,8 +134,8 @@ function FoodChip({ group, count, goal, onAdd, onRemove }: { group: FoodGroup; c
   return (
     <button
       type="button"
-      className={`food-chip${done ? ' done' : ''}`}
-      aria-label={`${info.label}: ${count} of ${goal}. Tap to add one, hold to take one away.`}
+      className={`food-chip${state === 'ok' ? '' : ` ${state}`}`}
+      aria-label={`${info.label}: ${count} ${limit ? 'with a limit of' : 'of'} ${goal}${note ? `. ${note}` : ''}. Tap to add one, hold to take one away.`}
       title={`One serving: ${info.serving}`}
       onPointerDown={down}
       onPointerUp={cancel}
@@ -116,6 +163,7 @@ function FoodChip({ group, count, goal, onAdd, onRemove }: { group: FoodGroup; c
         {count}
         <span className="food-goal">/{goal}</span>
       </span>
+      {note ? <span className="food-note">{note}</span> : null}
       <span className="food-dots" aria-hidden="true">
         {Array.from({ length: Math.min(goal, 8) }, (_, i) => (
           <i key={i} className={i < count ? 'on' : ''} />

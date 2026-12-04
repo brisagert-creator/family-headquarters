@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CHIME_SOUNDS } from '../chime/config';
-import { FOOD_GROUPS, MAX_SERVINGS } from '../food';
+import { FOOD_GROUPS, FOOD_ITEMS, MAX_SERVINGS } from '../food';
 import { SUBJECTS } from '../homework';
 import { IdSchema, LocalDateSchema, MEMBER_ROLES } from '../household/schemas';
 
@@ -45,9 +45,19 @@ export const SnapshotMemberSchema = z.object({
         group: z.enum(FOOD_GROUPS),
         count: z.number().int().min(0).max(MAX_SERVINGS),
         goal: z.number().int().min(0).max(MAX_SERVINGS),
+        /** Highlight "lots" above this count; null or absent means never. */
+        warnAbove: z.number().int().min(0).max(MAX_SERVINGS * 4).nullable().optional(),
       }),
     )
     .max(FOOD_GROUPS.length)
+    .optional(),
+  /** Sweets counter with its limit; present with `food`. */
+  sweets: z
+    .object({
+      count: z.number().int().min(0).max(MAX_SERVINGS),
+      limit: z.number().int().min(0).max(10),
+      level: z.enum(['ok', 'at-limit', 'over']),
+    })
     .optional(),
 });
 export type SnapshotMember = z.infer<typeof SnapshotMemberSchema>;
@@ -106,7 +116,7 @@ export const FoodSetSchema = z.object({
   type: z.literal('food.set'),
   id: z.string().min(1).max(64),
   memberId: IdSchema,
-  group: z.enum(FOOD_GROUPS),
+  group: z.enum(FOOD_ITEMS),
   count: z.number().int().min(0).max(MAX_SERVINGS),
 });
 export type FoodSet = z.infer<typeof FoodSetSchema>;

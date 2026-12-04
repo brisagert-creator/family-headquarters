@@ -115,6 +115,14 @@ _None yet._
 ## AI-assisted debugging
 _None yet._
 
+## Sweets and over-goal highlights (2026-12-04, owner idea)
+- Problem: kids can tap any group as often as they like; the owner wanted a sweets limit with a warning, and a "too much" highlight for food groups as a percentage over the age-based goal.
+- Capability: web search. The AHA 2016 statement gives at most 25 g (about 6 tsp) added sugar a day for ages 2-18. One tap is modeled as one small treat (about 8 g), so the default limit of 3 stays under 25 g. This is an approximation for counting, not a measurement.
+- MyPlate amounts are targets, not maximums, so no published "too much" threshold exists. The percentage (default 50, editable 10-300) is a household choice, stated as such in the UI. Vegetables never warn.
+- Spec 01 extended first (R1.24-R1.26). Migration 004 rebuilds `food_servings` because SQLite cannot change a CHECK constraint in place; the "every later migration keeps v1 data" property covers it. Database copied to `data/backup-before-migration-004-<timestamp>/` before the server ran it on the owner's data; the server logged "Applied migrations: 4" and the live snapshot showed sweets and `warnAbove` for the demo members.
+- Warning states use a text note and a border style as well as color. Receiver build 9.
+- Validation run: `npm run check` (176 passed, 1 skipped), `npm run build`, `npm run test:cast` (30 passed, 2 skipped), `npm run scan:privacy` (0 errors). Not yet seen on the Hub.
+
 ## Developer-directed architectural decisions
 - The brief mandates: Cast Manager as sole hardware boundary, no publication, no license decision, fictional data only.
 
