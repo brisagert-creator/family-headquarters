@@ -4,7 +4,7 @@ import type { Transport, TransportHandlers } from '../transport/types';
 
 export const NAMESPACE = 'urn:x-cast:app.familyhq.control';
 /** Bump on every receiver change so senders can tell which build the device loaded. */
-export const RECEIVER_VERSION = 11;
+export const RECEIVER_VERSION = 12;
 
 /**
  * Receiver mode: data arrives over the Cast channel from the Cast Manager

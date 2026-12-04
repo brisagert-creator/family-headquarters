@@ -24,8 +24,10 @@ export function HomeworkRow({ item, done, onSet }: { item: Item; done: boolean; 
       <span className="hw-icon" aria-hidden="true">
         {SUBJECT_INFO[item.subject].icon}
       </span>
-      <span className="hw-title">{item.title}</span>
-      <span className="hw-due">{dueLabel(status, item.due)}</span>
+      <span className="hw-text">
+        <span className="hw-title">{item.title}</span>
+        <span className="hw-due">{dueLabel(status, item.due)}</span>
+      </span>
       <span className="task-check" aria-hidden="true">
         {done ? '✓' : ''}
       </span>
