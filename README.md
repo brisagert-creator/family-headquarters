@@ -58,4 +58,4 @@ Family HQ still depends on Google's Cast infrastructure: the Hub launches the re
 Working on a physical Google Nest Hub Max: launch, two-way touch, live sync, chimes. Verified results and open questions are in [docs/hardware-assumptions.md](docs/hardware-assumptions.md).
 
 ## License
-A license has not been chosen yet. The repository currently contains a GitHub-generated `LICENSE` file; the final license is pending the owner's decision.
+[GNU Affero General Public License v3.0](LICENSE). You can use, change, and share Family HQ; if you run a modified version as a service for others, you must share your changes under the same license.

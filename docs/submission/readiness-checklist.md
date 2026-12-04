@@ -3,9 +3,9 @@
 The repository is already public on GitHub (created that way). This list covers what should be true before the submission links to it.
 
 ## Decisions for the owner
-- [ ] **License.** `LICENSE` is the GitHub-generated AGPL-3.0 text from repository creation. Keep it, or choose another (e.g. MIT, Apache-2.0). README says "pending".
-- [ ] Commit `.kiro/settings/mcp.json`? It contains no secrets and makes the `.kiro` directory complete. (The agent cannot write that folder.)
-- [ ] Publish the Cast receiver, or keep it as a development receiver (only registered devices can launch it).
+- [x] **License:** AGPL-3.0 kept (owner decision, 2026-12-03). README updated.
+- [x] `.kiro/settings/mcp.json` committed by the owner (commit `4cd6b32`).
+- [ ] Publish the Cast receiver, or keep it as a development receiver (only registered devices can launch it). Publishing asks for sender details in the Cast Developer Console; see the note in the chat log / below.
 
 ## Privacy and security
 - [x] `npm run scan:privacy:history`: no credentials, private IPs, MACs, real `.env` values, or published `.env` files in files or history (2026-12-03).
