@@ -1,6 +1,7 @@
 import type { FoodGroup, SnapshotMember, SnapshotTask } from '@family-hq/shared';
 import { FoodRow } from './FoodRow';
-import { HomeworkList } from './HomeworkList';
+import { orderChores } from './chores';
+import { HomeworkRow } from './HomeworkList';
 import { TutorialCard } from './TutorialCard';
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { playChime } from './audio';
@@ -224,6 +225,16 @@ function MemberCard({
   const total = member.tasks.length;
   const allDone = total > 0 && done === total;
   const [tab, setTab] = useState<'chores' | 'food'>('chores');
+  // Homework taps show right away; the next snapshot confirms (same idea as task taps).
+  const [hwLocal, setHwLocal] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    setHwLocal((l) => {
+      const next = { ...l };
+      for (const h of member.homework ?? []) if (next[h.id] === (h.status === 'done')) delete next[h.id];
+      return next;
+    });
+  }, [member.homework]);
+  const chores = orderChores(member.tasks, member.homework ?? [], hwLocal);
   const foodWarn = member.sweets?.level === 'over' || (member.food ?? []).some((f) => f.warnAbove != null && f.count > f.warnAbove);
   const tabId = `tabs-${member.id}`;
   return (
@@ -275,23 +286,35 @@ function MemberCard({
         hidden={member.food ? tab !== 'chores' : false}
       >
         <ul className="tasks">
-          {member.tasks.map((t) => (
-            <li key={t.taskId}>
-              <button
-                type="button"
-                className={`task${t.done ? ' done' : ''}`}
-                aria-pressed={t.done}
-                aria-label={`${t.title}${t.done ? ', done' : ''}. ${member.displayName}`}
-                onClick={() => onToggle(t)}
-              >
-                <span className="task-icon" aria-hidden="true">{taskIcon(t.icon)}</span>
-                <span className="task-title">{t.title}</span>
-                <span className="task-check" aria-hidden="true">{t.done ? '✓' : ''}</span>
-              </button>
-            </li>
-          ))}
+          {chores.map((c) =>
+            c.kind === 'task' ? (
+              <li key={`t-${c.task.taskId}`}>
+                <button
+                  type="button"
+                  className={`task${c.task.done ? ' done' : ''}`}
+                  aria-pressed={c.task.done}
+                  aria-label={`${c.task.title}${c.task.done ? ', done' : ''}. ${member.displayName}`}
+                  onClick={() => onToggle(c.task)}
+                >
+                  <span className="task-icon" aria-hidden="true">{taskIcon(c.task.icon)}</span>
+                  <span className="task-title">{c.task.title}</span>
+                  <span className="task-check" aria-hidden="true">{c.task.done ? '✓' : ''}</span>
+                </button>
+              </li>
+            ) : (
+              <li key={`h-${c.homework.id}`}>
+                <HomeworkRow
+                  item={c.homework}
+                  done={c.done}
+                  onSet={(done) => {
+                    setHwLocal((l) => ({ ...l, [c.homework.id]: done }));
+                    onHomework(c.homework.id, done);
+                  }}
+                />
+              </li>
+            ),
+          )}
         </ul>
-        {member.homework && <HomeworkList items={member.homework} onSet={onHomework} />}
       </div>
       {member.food && (
         <div className="food-panel" role="tabpanel" id={`${tabId}-food`} aria-labelledby={`${tabId}-food-tab`} hidden={tab !== 'food'}>

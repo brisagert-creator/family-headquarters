@@ -60,3 +60,5 @@ Motivation: undoing a food tap works by press-and-hold, which nobody discovers u
 
 ## Card tabs (added 2026-12-04, owner request)
 **R1.30** Where a member has food tracking on, the card shall show two tabs, Chores and Food, with Chores selected first. Chores holds the task list and that member's homework; Food holds the food chips and the sweets counter. Each panel scrolls on its own, and the Food tab shows a warning mark when sweets are over the limit or any group is flagged "Lots!". Cards without food tracking show the chores list with no tabs.
+
+**R1.31** The Chores tab shall show tasks and homework in one list with one scroll bar. Open items come first (tasks, then homework), and finished items move to the bottom, each group keeping its order. A tap moves the item at once, before the server confirms.

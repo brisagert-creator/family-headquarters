@@ -134,6 +134,7 @@ _None yet._
 - Problem: with homework, food chips and sweets, a card could outgrow the 1024x600 Hub and scroll. The owner asked for Food to be its own tab beside the chore list, with homework part of the chores.
 - Spec 01 R1.30. Chores (tasks plus homework) and Food are separate scrolling panels; both stay mounted so a food tap that is waiting for the server is not lost when switching tabs. The Food tab shows a warning mark for sweets over the limit or a "Lots!" group. Receiver build 11.
 - Validation: `npm run check` (180 passed, 1 skipped) and `npm run build`. Layout not yet seen at 1024x600 or on the Hub.
+- Follow-up from the owner while filming: homework and chores should share one scroll bar, with finished items at the bottom. My first reading ("homework in the same tab") was wrong. Homework rows are now items in the same list as tasks (R1.31), ordered by a pure function with a property test (nothing lost, no open item after a finished one). A finished item moving to the bottom as soon as it is tapped is intended.
 
 ## Developer-directed architectural decisions
 - The brief mandates: Cast Manager as sole hardware boundary, no publication, no license decision, fictional data only.
