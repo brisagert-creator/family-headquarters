@@ -59,7 +59,23 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
       foodPlans: this.foodPlans(),
       foodCounts: this.repo.listFoodCounts(localDate),
       homework: this.repo.listHomework(localDate),
+      showTutorial: this.tutorialVisible(),
     });
+  }
+
+  /** The how-it-works card shows until someone dismisses it (stored in `settings`). */
+  tutorialVisible(): boolean {
+    return this.repo.getSetting('tutorial_dismissed') !== true;
+  }
+
+  /** Dismiss (true) or show again (false). Setting the same value changes nothing. */
+  setTutorialDismissed(dismissed: boolean): SetTaskResult {
+    const changed = this.tutorialVisible() === dismissed;
+    if (changed) {
+      this.repo.setSetting('tutorial_dismissed', dismissed);
+      this.emit('change');
+    }
+    return { ok: true, changed };
   }
 
   /** Mark homework done/undone (from any dashboard or the Hub). Unknown ids change nothing. */

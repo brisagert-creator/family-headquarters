@@ -50,3 +50,10 @@ Source for the sweets default: American Heart Association scientific statement (
 **R1.24** Where food tracking is on, the system shall show a sweets counter (one tap is one small treat, about 8 g added sugar) with a per-member daily limit (0-10, default 3), and shall mark it at-limit when the count equals the limit and over when it exceeds it.
 **R1.25** The system shall let a member tap any food group as many times as they like, and shall highlight a group as "Lots!" when its count exceeds its goal by more than a household percentage (10-300, default 50). Vegetables never get this highlight.
 **R1.26** A food plan saved before sweets existed shall still load, using the default limit and percentage.
+
+## How-it-works card (added 2026-12-04, owner request)
+Motivation: undoing a food tap works by press-and-hold, which nobody discovers unaided. The owner chose a tutorial over a visible undo button.
+
+**R1.27** Until it is dismissed, the system shall show a short "How it works" card on every dashboard and on the Hub, with icon-led steps for ticking a task, adding and undoing a food serving (press and hold), and the sweets limit.
+**R1.28** When anyone dismisses the card on any screen, the system shall store that on the server and stop showing it on every screen. Dismissing is idempotent. The dashboard can only dismiss the card, never bring it back.
+**R1.29** When a signed-in parent chooses "Show tutorial" in Settings, the system shall show the card again on every screen.

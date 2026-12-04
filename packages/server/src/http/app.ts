@@ -103,7 +103,13 @@ export function createAppServer(opts: AppOptions): AppServer {
       }
       // task.result doubles as the reply for food.set (same shape: id, ok, error).
       const r =
-        msg.type === 'food.set' ? service.setFood(msg) : msg.type === 'homework.set' ? service.setHomework(msg) : service.setTask(msg);
+        msg.type === 'food.set'
+          ? service.setFood(msg)
+          : msg.type === 'homework.set'
+            ? service.setHomework(msg)
+            : msg.type === 'tutorial.dismiss'
+              ? service.setTutorialDismissed(true)
+              : service.setTask(msg);
       send(ws, {
         v: 1,
         type: 'task.result',

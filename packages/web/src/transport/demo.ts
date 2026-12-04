@@ -18,6 +18,7 @@ import {
   instancesFor,
   localDateOf,
   type TaskSet,
+  type TutorialDismiss,
 } from '@family-hq/shared';
 import type { Transport, TransportHandlers } from './types';
 
@@ -38,6 +39,7 @@ export class DemoTransport implements Transport {
   private readonly foodPlans: Record<string, FoodPlan> = Object.fromEntries(
     DEMO_MEMBERS.filter((m) => m.role === 'child').map((m) => [m.id, defaultFoodPlan('4-8')]),
   );
+  private tutorial = true;
   private revision = 0;
   private h: TransportHandlers | null = null;
   private readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -68,6 +70,7 @@ export class DemoTransport implements Transport {
         foodPlans: this.foodPlans,
         foodCounts: this.foodCounts,
         homework: this.homework,
+        showTutorial: this.tutorial,
       }),
     );
   }
@@ -103,6 +106,12 @@ export class DemoTransport implements Transport {
       ];
     }
     this.h?.onMessage({ v: 1, type: 'task.result', id: msg.id, ok });
+    this.publish();
+  }
+
+  dismissTutorial(msg: TutorialDismiss): void {
+    this.tutorial = false;
+    this.h?.onMessage({ v: 1, type: 'task.result', id: msg.id, ok: true });
     this.publish();
   }
 

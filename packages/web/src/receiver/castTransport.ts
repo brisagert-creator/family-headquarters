@@ -1,10 +1,10 @@
-import { ChimeMessageSchema, type FoodSet, type HomeworkSet, SnapshotSchema, type TaskSet } from '@family-hq/shared';
+import { ChimeMessageSchema, type FoodSet, type HomeworkSet, SnapshotSchema, type TaskSet, type TutorialDismiss } from '@family-hq/shared';
 import { playChime } from '../audio';
 import type { Transport, TransportHandlers } from '../transport/types';
 
 export const NAMESPACE = 'urn:x-cast:app.familyhq.control';
 /** Bump on every receiver change so senders can tell which build the device loaded. */
-export const RECEIVER_VERSION = 9;
+export const RECEIVER_VERSION = 10;
 
 /**
  * Receiver mode: data arrives over the Cast channel from the Cast Manager
@@ -99,6 +99,12 @@ export class CastTransport implements Transport {
   }
 
   setHomework(msg: HomeworkSet): void {
+    if (this.context && this.snapshotSender) {
+      this.context.sendCustomMessage(NAMESPACE, this.snapshotSender, msg);
+    }
+  }
+
+  dismissTutorial(msg: TutorialDismiss): void {
     if (this.context && this.snapshotSender) {
       this.context.sendCustomMessage(NAMESPACE, this.snapshotSender, msg);
     }

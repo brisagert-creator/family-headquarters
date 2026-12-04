@@ -41,6 +41,7 @@ export function adminRouter(admin: HouseholdAdmin, guard: RequestHandler, today:
   r.post('/members/:id/routines', handle((req) => admin.addRoutine(id(req), body(req)['templateKey'])));
   r.delete('/routines/:id', handle((req) => admin.removeRoutine(id(req))));
   r.put('/members/:id/food', handle((req) => admin.setFoodPlan(id(req), req.body)));
+  r.post('/tutorial', handle(() => admin.showTutorial()));
   r.get('/homework', handle(() => admin.listHomework(today())));
   r.post('/homework', handle((req) => admin.addHomework(req.body)));
   r.delete('/homework/:id', handle((req) => admin.removeHomework(id(req))));

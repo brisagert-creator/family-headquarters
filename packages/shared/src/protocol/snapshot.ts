@@ -21,6 +21,8 @@ export interface SnapshotInput {
   foodCounts?: readonly FoodCount[];
   /** Homework items (any member); the builder picks what each card shows. */
   homework?: readonly Homework[];
+  /** Show the how-it-works card. */
+  showTutorial?: boolean;
 }
 
 /** Pure: today's view of the household. Used by the server and by browser demo mode. */
@@ -95,6 +97,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
     timeZone: input.timeZone,
     householdName: input.householdName,
     demo: input.demo,
+    ...(input.showTutorial ? { tutorial: true } : {}),
     members,
     announcements: input.announcements.slice(0, 10).map((a) => ({ id: a.id, body: a.body })),
   };

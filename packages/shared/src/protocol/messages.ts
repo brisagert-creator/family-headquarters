@@ -72,6 +72,8 @@ export const SnapshotSchema = z.object({
   timeZone: z.string().max(64),
   householdName: z.string().max(60),
   demo: z.boolean(),
+  /** True while the how-it-works card should show. Absent means hidden. */
+  tutorial: z.boolean().optional(),
   members: z.array(SnapshotMemberSchema).max(12),
   announcements: z.array(z.object({ id: IdSchema, body: z.string().max(500) })).max(10),
 });
@@ -131,7 +133,21 @@ export const HomeworkSetSchema = z.object({
 });
 export type HomeworkSet = z.infer<typeof HomeworkSetSchema>;
 
-export const ClientMessageSchema = z.discriminatedUnion('type', [TaskSetSchema, HelloSchema, FoodSetSchema, HomeworkSetSchema]);
+/** Hide the how-it-works card everywhere. Dismiss only; showing it again is a parent action. */
+export const TutorialDismissSchema = z.object({
+  v: z.literal(1),
+  type: z.literal('tutorial.dismiss'),
+  id: z.string().min(1).max(64),
+});
+export type TutorialDismiss = z.infer<typeof TutorialDismissSchema>;
+
+export const ClientMessageSchema = z.discriminatedUnion('type', [
+  TaskSetSchema,
+  HelloSchema,
+  FoodSetSchema,
+  HomeworkSetSchema,
+  TutorialDismissSchema,
+]);
 export type ClientMessage = z.infer<typeof ClientMessageSchema>;
 
 /** Server -> client. */

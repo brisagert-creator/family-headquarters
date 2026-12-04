@@ -1,6 +1,7 @@
 import type { FoodGroup, SnapshotMember, SnapshotTask } from '@family-hq/shared';
 import { FoodRow } from './FoodRow';
 import { HomeworkList } from './HomeworkList';
+import { TutorialCard } from './TutorialCard';
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { playChime } from './audio';
 import { avatar, taskIcon } from './icons';
@@ -48,6 +49,13 @@ export function App({ transport, kiosk = false, onOpenDisplays, onOpenSettings }
     const t = setTimeout(() => dispatch({ type: 'dismiss' }), 5000);
     return () => clearTimeout(t);
   }, [state.notice]);
+
+  // Hide at once on tap; reset when the server shows the card again.
+  const [tutorialHidden, setTutorialHidden] = useState(false);
+  const tutorialOn = state.snapshot?.tutorial === true;
+  useEffect(() => {
+    if (!tutorialOn) setTutorialHidden(false);
+  }, [tutorialOn]);
 
   const members = useMemo(() => viewMembers(state), [state]);
   const snap = state.snapshot;
@@ -111,6 +119,15 @@ export function App({ transport, kiosk = false, onOpenDisplays, onOpenSettings }
             ))}
           </ul>
         </footer>
+      )}
+
+      {snap?.tutorial && !tutorialHidden && (
+        <TutorialCard
+          onDismiss={() => {
+            setTutorialHidden(true);
+            transport.dismissTutorial({ v: 1, type: 'tutorial.dismiss', id: crypto.randomUUID() });
+          }}
+        />
       )}
 
       <div className="notice" role="status" aria-live="polite">

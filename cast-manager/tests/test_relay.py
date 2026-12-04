@@ -107,6 +107,13 @@ def test_receiver_events_are_filtered_and_cleaned():
             await asyncio.sleep(0)
         assert got == [("sim-kitchen", hw)]
 
+        got.clear()
+        tut = {"v": 1, "type": "tutorial.dismiss", "id": "t1"}
+        adapter.emit("sim-kitchen", {**tut, "requestId": 5})
+        for _ in range(5):
+            await asyncio.sleep(0)
+        assert got == [("sim-kitchen", tut)]
+
     asyncio.run(go())
 
 

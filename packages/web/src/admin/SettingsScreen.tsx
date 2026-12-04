@@ -18,6 +18,7 @@ const CARDS = [
 export function SettingsScreen({ go, onBack }: { go: (route: string) => void; onBack: () => void }) {
   const [view, setView] = useState<HouseholdView | null>(null);
   const [pinOpen, setPinOpen] = useState(false);
+  const [tutorialMsg, setTutorialMsg] = useState<string | null>(null);
 
   useEffect(() => {
     api<HouseholdView>('GET', '/api/admin/household').then(setView).catch(() => undefined);
@@ -77,7 +78,27 @@ export function SettingsScreen({ go, onBack }: { go: (route: string) => void; on
           <strong>Change PIN</strong>
           <span className="muted">Signs out other devices</span>
         </button>
+        <button
+          type="button"
+          className="hub-card"
+          onClick={() => {
+            api('POST', '/api/admin/tutorial')
+              .then(() => setTutorialMsg('The how-it-works card will show on every screen.'))
+              .catch(() => setTutorialMsg('Could not show the tutorial.'));
+          }}
+        >
+          <span className="hub-icon" aria-hidden="true">
+            💡
+          </span>
+          <strong>Show tutorial</strong>
+          <span className="muted">Show "How it works" on every screen</span>
+        </button>
       </div>
+      {tutorialMsg && (
+        <div className="callout callout-ok" role="status">
+          {tutorialMsg}
+        </div>
+      )}
       {pinOpen && <ChangePin onDone={() => setPinOpen(false)} />}
     </div>
   );

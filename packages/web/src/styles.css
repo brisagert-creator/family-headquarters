@@ -420,6 +420,14 @@ touch-controls { display: none !important; pointer-events: none !important; }
 .food-chip.done { background: color-mix(in srgb, var(--member) 22%, var(--surface)); border-color: var(--member); }
 .food-chip.warn { background: color-mix(in srgb, #f5a623 28%, var(--surface)); border-color: #b86e00; border-style: dashed; }
 .food-chip.over { background: color-mix(in srgb, #e5484d 26%, var(--surface)); border-color: #c4232a; border-style: double; border-width: 4px; }
+.tutorial-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(20, 12, 6, 0.65); }
+.tutorial { width: min(720px, 100%); max-height: 100%; overflow: auto; padding: 20px 28px; border-radius: 24px; background: var(--surface); color: var(--text); border: 2px solid var(--line); }
+.tutorial h2 { margin: 0 0 8px; font-size: 34px; }
+.tutorial-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 24px; }
+.tutorial-steps li { display: flex; align-items: center; gap: 16px; }
+.tutorial-icon { font-size: 40px; width: 56px; text-align: center; flex: none; }
+.tutorial-ok { width: 100%; min-height: 72px; margin-top: 14px; font-size: 28px; }
+.tutorial-foot { margin: 8px 0 0; font-size: 18px; color: var(--text-muted); text-align: center; }
 .food-note { font-size: 15px; font-weight: 800; line-height: 1; }
 .food-icon { font-size: 30px; line-height: 1; }
 .food-count { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }

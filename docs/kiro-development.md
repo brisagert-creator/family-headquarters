@@ -123,6 +123,13 @@ _None yet._
 - Warning states use a text note and a border style as well as color. Receiver build 9.
 - Validation run: `npm run check` (176 passed, 1 skipped), `npm run build`, `npm run test:cast` (30 passed, 2 skipped), `npm run scan:privacy` (0 errors). Not yet seen on the Hub.
 
+## How-it-works card (2026-12-04, owner idea)
+- Problem: undoing a food tap is press-and-hold, which nobody discovers. The owner rejected a visible undo button and asked for a tutorial instead.
+- Spec 01 extended first (R1.27-R1.29). The "seen" flag lives in the existing `settings` table, so there is no migration and no backup was needed. The snapshot carries `tutorial: true` until someone dismisses it, so the Hub and every browser agree.
+- `tutorial.dismiss` goes over the WebSocket and the Cast relay (Cast Manager `EVENT_TYPES` gained one entry). Showing it again is parent-only: `POST /api/admin/tutorial` behind the PIN guard, from a Settings button. The dashboard cannot re-show it.
+- Kept simple on purpose: one dialog with four icon steps and a 72 px "Got it" button, not a guided overlay.
+- Validation run: `npm run check` (180 passed, 1 skipped), `npm run build`, `npm run test:cast` (30 passed, 2 skipped), `npm run lint:cast`, `npm run scan:privacy` (0 errors). Server and Cast Manager restarted; the live snapshot reports `tutorial: true`. Not yet seen in a browser or on the Hub (receiver build 10).
+
 ## Developer-directed architectural decisions
 - The brief mandates: Cast Manager as sole hardware boundary, no publication, no license decision, fictional data only.
 

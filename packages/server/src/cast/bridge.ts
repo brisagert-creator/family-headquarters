@@ -93,7 +93,9 @@ export class CastBridge {
         ? this.service.setFood(m)
         : m.type === 'homework.set'
           ? this.service.setHomework(m)
-          : this.service.setTask(m);
+          : m.type === 'tutorial.dismiss'
+            ? this.service.setTutorialDismissed(true)
+            : this.service.setTask(m);
     // On a change the 'change' listener publishes. Otherwise republish so the receiver can
     // drop its optimistic state (the receiver has no task.result channel).
     if (!(r.ok && r.changed)) this.publishSnapshot();

@@ -176,6 +176,12 @@ export class HouseholdAdmin {
     return this.repo.listFoodPlans();
   }
 
+  /** Bring the how-it-works card back on every screen. */
+  showTutorial(): { ok: true } {
+    this.service.setTutorialDismissed(false);
+    return { ok: true };
+  }
+
   addHomework(input: unknown, now = new Date()): Homework {
     const h = parse(HomeworkInputSchema, input);
     if (!this.repo.listMembers().some((m) => m.id === h.memberId)) throw new AdminError('not_found', 'No such person.');
