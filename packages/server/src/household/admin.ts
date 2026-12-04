@@ -71,7 +71,8 @@ export class HouseholdAdmin {
       members: this.repo.listMembers(),
       routines: this.repo.listRoutines(),
       announcements: this.repo.listAnnouncements(),
-      foodPlans: this.repo.listFoodPlans(),
+      // Effective plans, so the Family screen shows kids' default-on food groups correctly.
+      foodPlans: this.service.foodPlans(),
     };
   }
 

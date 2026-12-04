@@ -162,6 +162,17 @@ describe('admin routes', () => {
     );
   });
 
+  it('the Family-screen food switch saves through PUT /members/:id/food', async () => {
+    const { call, service } = await signedIn();
+    const goals = { fruit: 2, veg: 3, grains: 5, protein: 4, dairy: 3 };
+    expect((await call('PUT', '/api/admin/members/m-alex/food', { enabled: false, band: '4-8', goals })).status).toBe(200);
+    expect(service.snapshot().members.find((m) => m.id === 'm-alex')?.food).toBeUndefined();
+    expect((await call('PUT', '/api/admin/members/m-morgan/food', { enabled: true, band: '14-18', goals })).status).toBe(200);
+    expect(service.snapshot().members.find((m) => m.id === 'm-morgan')?.food?.length).toBe(5);
+    expect((await call('PUT', '/api/admin/members/m-alex/food', { enabled: true, band: '4-8', goals: { ...goals, veg: 99 } })).status).toBe(422);
+    expect((await call('GET', '/api/admin/household')).body['foodPlans']).toMatchObject({ 'm-morgan': { enabled: true } });
+  });
+
   it('templates are public and contain no household data', async () => {
     const { call } = await start();
     const r = await call('GET', '/api/templates');

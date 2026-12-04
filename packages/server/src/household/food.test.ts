@@ -5,6 +5,20 @@ import { CastBridge } from '../cast/bridge';
 import { makeService } from './test-util';
 
 describe('food tracking', () => {
+  it('children get food groups by default even with no saved plan; a saved "off" wins', () => {
+    const { service, repo } = makeService();
+    repo.insertMember({ id: 'm-new', displayName: 'Robin', avatar: 'panda', color: '#2f80ed', role: 'child' });
+    repo.insertMember({ id: 'm-adult', displayName: 'Casey', avatar: 'owl', color: '#112233', role: 'parent' });
+    let snap = service.snapshot();
+    expect(snap.members.find((m) => m.id === 'm-new')?.food?.length).toBe(5);
+    expect(snap.members.find((m) => m.id === 'm-adult')?.food).toBeUndefined();
+    expect(service.setFood({ memberId: 'm-new', group: 'veg', count: 1 }).ok).toBe(true);
+    repo.setFoodPlan('m-new', { enabled: false, band: '4-8', goals: defaultFoodGoals('4-8') });
+    snap = service.snapshot();
+    expect(snap.members.find((m) => m.id === 'm-new')?.food).toBeUndefined();
+    expect(service.setFood({ memberId: 'm-new', group: 'veg', count: 2 }).ok).toBe(false);
+  });
+
   it('demo kids have food plans; the parent does not', () => {
     const { service } = makeService();
     const snap = service.snapshot();

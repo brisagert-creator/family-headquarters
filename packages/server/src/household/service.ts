@@ -9,6 +9,7 @@ import {
   localDateOf,
   addDays,
   defaultFoodGoals,
+  type FoodPlan,
   type FoodSet,
   type HomeworkSet,
   type Snapshot,
@@ -55,7 +56,7 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
       routines: this.repo.listRoutines(),
       completions: this.repo.listCompletions(localDate),
       announcements: this.repo.listAnnouncements(),
-      foodPlans: this.repo.listFoodPlans(),
+      foodPlans: this.foodPlans(),
       foodCounts: this.repo.listFoodCounts(localDate),
       homework: this.repo.listHomework(localDate),
     });
@@ -74,7 +75,7 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
    * else is not_found and changes nothing. Setting the same value twice changes nothing.
    */
   setFood(msg: Pick<FoodSet, 'memberId' | 'group' | 'count'>): SetTaskResult {
-    if (!this.repo.listFoodPlans()[msg.memberId]?.enabled) return { ok: false, error: 'not_found' };
+    if (!this.foodPlans()[msg.memberId]?.enabled) return { ok: false, error: 'not_found' };
     const changed = this.repo.setFoodCount({ memberId: msg.memberId, localDate: this.today(), group: msg.group, count: msg.count });
     if (changed) this.emit('change');
     return { ok: true, changed };
@@ -130,6 +131,20 @@ export class HouseholdService extends EventEmitter<{ change: [] }> {
   householdName(): string {
     const n = this.repo.getSetting('household_name');
     return typeof n === 'string' && n.trim() ? n : this.opts.householdName;
+  }
+
+  /**
+   * Food plans in effect: a saved plan wins; children without one get food groups on by default
+   * (ages 4-8 goals), because the feature was asked for "for each kid". Adults default to off.
+   */
+  foodPlans(): Record<string, FoodPlan> {
+    const saved = this.repo.listFoodPlans();
+    const out: Record<string, FoodPlan> = {};
+    for (const m of this.repo.listMembers()) {
+      const plan = saved[m.id] ?? (m.role === 'child' ? { enabled: true, band: '4-8' as const, goals: defaultFoodGoals('4-8') } : undefined);
+      if (plan) out[m.id] = plan;
+    }
+    return out;
   }
 
   /** Called by the admin layer after it changes household data. */
