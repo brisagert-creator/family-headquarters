@@ -3,7 +3,7 @@ import { FoodRow } from './FoodRow';
 import { orderChores } from './chores';
 import { HomeworkRow } from './HomeworkList';
 import { TutorialCard } from './TutorialCard';
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { playChime } from './audio';
 import { avatar, taskIcon } from './icons';
 import { type Connection, initialState, reducer, viewMembers } from './store';
@@ -60,6 +60,32 @@ export function App({ transport, kiosk = false, onOpenDisplays, onOpenSettings }
 
   const members = useMemo(() => viewMembers(state), [state]);
   const snap = state.snapshot;
+
+  // Cards keep one size (a third of the width). More people than fit scroll sideways; the
+  // arrows show when there is more to see and move by one card, for screens where swiping
+  // is not obvious.
+  const rail = useRef<HTMLElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+  useEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    const update = () =>
+      setMore({ left: el.scrollLeft > 8, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 8 });
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      el.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [members.length]);
+  const page = (dir: 1 | -1) => {
+    const el = rail.current;
+    const card = el?.firstElementChild as HTMLElement | null;
+    if (!el || !card) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: dir * (card.offsetWidth + 18), behavior: reduce ? 'auto' : 'smooth' });
+  };
   const timeZone = snap?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const toggle = (m: SnapshotMember, t: SnapshotTask) => {
@@ -93,23 +119,35 @@ export function App({ transport, kiosk = false, onOpenDisplays, onOpenSettings }
         </div>
       </header>
 
-      <main className="members" aria-label="Household members">
-        {snap === null ? (
-          <div className="empty">
-            {state.connection === 'offline' ? 'Waiting for Family HQ…' : 'Loading…'}
-          </div>
-        ) : (
-          members.map((m) => (
-            <MemberCard
-              key={m.id}
-              member={m}
-              onToggle={(t) => toggle(m, t)}
-              onFood={(group, count) => transport.setFood({ v: 1, type: 'food.set', id: crypto.randomUUID(), memberId: m.id, group, count })}
-              onHomework={(homeworkId, done) => transport.setHomework({ v: 1, type: 'homework.set', id: crypto.randomUUID(), homeworkId, done })}
-            />
-          ))
+      <div className="members-wrap">
+        <main className="members" ref={rail} aria-label="Household members">
+          {snap === null ? (
+            <div className="empty">
+              {state.connection === 'offline' ? 'Waiting for Family HQ…' : 'Loading…'}
+            </div>
+          ) : (
+            members.map((m) => (
+              <MemberCard
+                key={m.id}
+                member={m}
+                onToggle={(t) => toggle(m, t)}
+                onFood={(group, count) => transport.setFood({ v: 1, type: 'food.set', id: crypto.randomUUID(), memberId: m.id, group, count })}
+                onHomework={(homeworkId, done) => transport.setHomework({ v: 1, type: 'homework.set', id: crypto.randomUUID(), homeworkId, done })}
+              />
+            ))
+          )}
+        </main>
+        {more.left && (
+          <button type="button" className="more-people more-left" aria-label="Show people on the left" onClick={() => page(-1)}>
+            <span aria-hidden="true">‹</span>
+          </button>
         )}
-      </main>
+        {more.right && (
+          <button type="button" className="more-people more-right" aria-label="Show more people on the right" onClick={() => page(1)}>
+            <span aria-hidden="true">›</span>
+          </button>
+        )}
+      </div>
 
       {snap && snap.announcements.length > 0 && (
         <footer className="announcements" aria-label="Announcements">
