@@ -113,7 +113,18 @@ touch-controls { display: none !important; pointer-events: none !important; }
 .member-name { margin: 0; font-size: 34px; line-height: 1.1; }
 .member-progress { font-size: 22px; color: var(--text-muted); font-weight: 600; }
 
-.tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; }
+.tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.chores, .food-panel { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.chores[hidden], .food-panel[hidden] { display: none; }
+.tabs { display: flex; gap: 8px; margin-bottom: 12px; flex: none; }
+.tab {
+  flex: 1; min-height: 56px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); color: var(--text);
+  font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+}
+.tab.active { background: color-mix(in srgb, var(--member) 22%, var(--surface)); border-color: var(--member); border-bottom-width: 6px; }
+.tab:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.food-panel .food { margin-top: 0; padding-top: 0; border-top: 0; }
+.chores .homework:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .task {
   width: 100%;
   min-height: 72px;

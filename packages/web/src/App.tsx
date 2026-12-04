@@ -223,6 +223,9 @@ function MemberCard({
   const done = member.tasks.filter((t) => t.done).length;
   const total = member.tasks.length;
   const allDone = total > 0 && done === total;
+  const [tab, setTab] = useState<'chores' | 'food'>('chores');
+  const foodWarn = member.sweets?.level === 'over' || (member.food ?? []).some((f) => f.warnAbove != null && f.count > f.warnAbove);
+  const tabId = `tabs-${member.id}`;
   return (
     <section className="member" style={{ ['--member' as string]: member.color }} aria-label={member.displayName}>
       <div className="member-head">
@@ -237,25 +240,64 @@ function MemberCard({
           </div>
         </div>
       </div>
-      <ul className="tasks">
-        {member.tasks.map((t) => (
-          <li key={t.taskId}>
+      {member.food && (
+        <div className="tabs" role="tablist" aria-label={`${member.displayName}'s view`}>
+          {(
+            [
+              ['chores', '✅', 'Chores'],
+              ['food', '🍎', foodWarn ? 'Food ⚠️' : 'Food'],
+            ] as const
+          ).map(([key, icon, label]) => (
             <button
+              key={key}
               type="button"
-              className={`task${t.done ? ' done' : ''}`}
-              aria-pressed={t.done}
-              aria-label={`${t.title}${t.done ? ', done' : ''}. ${member.displayName}`}
-              onClick={() => onToggle(t)}
+              role="tab"
+              id={`${tabId}-${key}-tab`}
+              aria-selected={tab === key}
+              aria-controls={`${tabId}-${key}`}
+              tabIndex={tab === key ? 0 : -1}
+              className={`tab${tab === key ? ' active' : ''}`}
+              onClick={() => setTab(key)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') setTab(key === 'chores' ? 'food' : 'chores');
+              }}
             >
-              <span className="task-icon" aria-hidden="true">{taskIcon(t.icon)}</span>
-              <span className="task-title">{t.title}</span>
-              <span className="task-check" aria-hidden="true">{t.done ? '✓' : ''}</span>
+              <span aria-hidden="true">{icon}</span> {label}
             </button>
-          </li>
-        ))}
-      </ul>
-      {member.homework && <HomeworkList items={member.homework} onSet={onHomework} />}
-      {member.food && <FoodRow member={{ ...member, food: member.food }} onSet={onFood} />}
+          ))}
+        </div>
+      )}
+      <div
+        className="chores"
+        role={member.food ? 'tabpanel' : undefined}
+        id={`${tabId}-chores`}
+        aria-labelledby={member.food ? `${tabId}-chores-tab` : undefined}
+        hidden={member.food ? tab !== 'chores' : false}
+      >
+        <ul className="tasks">
+          {member.tasks.map((t) => (
+            <li key={t.taskId}>
+              <button
+                type="button"
+                className={`task${t.done ? ' done' : ''}`}
+                aria-pressed={t.done}
+                aria-label={`${t.title}${t.done ? ', done' : ''}. ${member.displayName}`}
+                onClick={() => onToggle(t)}
+              >
+                <span className="task-icon" aria-hidden="true">{taskIcon(t.icon)}</span>
+                <span className="task-title">{t.title}</span>
+                <span className="task-check" aria-hidden="true">{t.done ? '✓' : ''}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {member.homework && <HomeworkList items={member.homework} onSet={onHomework} />}
+      </div>
+      {member.food && (
+        <div className="food-panel" role="tabpanel" id={`${tabId}-food`} aria-labelledby={`${tabId}-food-tab`} hidden={tab !== 'food'}>
+          <FoodRow member={{ ...member, food: member.food }} onSet={onFood} />
+        </div>
+      )}
     </section>
   );
 }

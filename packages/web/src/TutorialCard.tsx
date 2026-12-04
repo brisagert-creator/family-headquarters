@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 const STEPS = [
   { icon: '👆', text: 'Tap a task to check it off. Tap again to undo.' },
-  { icon: '🍎', text: 'Tap a food chip to add one.' },
+  { icon: '🍎', text: 'Open the Food tab and tap a chip to add one.' },
   { icon: '✋', text: 'Pressed by mistake? Press and hold the chip to take one away.' },
   { icon: '🍬', text: 'Sweets have a limit. Amber means you hit it, red means too many.' },
 ] as const;

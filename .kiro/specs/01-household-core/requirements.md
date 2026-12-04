@@ -57,3 +57,6 @@ Motivation: undoing a food tap works by press-and-hold, which nobody discovers u
 **R1.27** Until it is dismissed, the system shall show a short "How it works" card on every dashboard and on the Hub, with icon-led steps for ticking a task, adding and undoing a food serving (press and hold), and the sweets limit.
 **R1.28** When anyone dismisses the card on any screen, the system shall store that on the server and stop showing it on every screen. Dismissing is idempotent. The dashboard can only dismiss the card, never bring it back.
 **R1.29** When a signed-in parent chooses "Show tutorial" in Settings, the system shall show the card again on every screen.
+
+## Card tabs (added 2026-12-04, owner request)
+**R1.30** Where a member has food tracking on, the card shall show two tabs, Chores and Food, with Chores selected first. Chores holds the task list and that member's homework; Food holds the food chips and the sweets counter. Each panel scrolls on its own, and the Food tab shows a warning mark when sweets are over the limit or any group is flagged "Lots!". Cards without food tracking show the chores list with no tabs.

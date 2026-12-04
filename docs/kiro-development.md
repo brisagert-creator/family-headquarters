@@ -130,6 +130,11 @@ _None yet._
 - Kept simple on purpose: one dialog with four icon steps and a 72 px "Got it" button, not a guided overlay.
 - Validation run: `npm run check` (180 passed, 1 skipped), `npm run build`, `npm run test:cast` (30 passed, 2 skipped), `npm run lint:cast`, `npm run scan:privacy` (0 errors). Server and Cast Manager restarted; the live snapshot reports `tutorial: true`. Not yet seen in a browser or on the Hub (receiver build 10).
 
+## Card tabs (2026-12-04, owner idea)
+- Problem: with homework, food chips and sweets, a card could outgrow the 1024x600 Hub and scroll. The owner asked for Food to be its own tab beside the chore list, with homework part of the chores.
+- Spec 01 R1.30. Chores (tasks plus homework) and Food are separate scrolling panels; both stay mounted so a food tap that is waiting for the server is not lost when switching tabs. The Food tab shows a warning mark for sweets over the limit or a "Lots!" group. Receiver build 11.
+- Validation: `npm run check` (180 passed, 1 skipped) and `npm run build`. Layout not yet seen at 1024x600 or on the Hub.
+
 ## Developer-directed architectural decisions
 - The brief mandates: Cast Manager as sole hardware boundary, no publication, no license decision, fictional data only.
 
